@@ -1,0 +1,3960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cozy Void Study — Lodge, Spaceship & Distant Study Islands</title>
+  <style>
+    :root {
+      --bg-panel: rgba(18, 14, 12, 0.82);
+      --bg-modal: rgba(22, 17, 15, 0.96);
+      --border-warm: rgba(245, 194, 107, 0.28);
+      --amber: #f5b951;
+      --amber-bright: #ffd470;
+      --cyan: #5ce1e6;
+      --violet: #b678ff;
+      --text-main: #f6efe6;
+      --text-muted: #b8a898;
+      --danger: #e06c75;
+      --success: #7fd88f;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020205;
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Crosshair */
+    #crosshair-wrap {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #crosshair {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 248, 235, 0.72);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+      transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease, width 0.14s ease, height 0.14s ease;
+    }
+
+    #crosshair.active {
+      width: 12px;
+      height: 12px;
+      background: #ffd147;
+      box-shadow: 0 0 0 3px rgba(255, 209, 71, 0.28), 0 0 16px rgba(255, 209, 71, 0.95);
+      transform: scale(1.15);
+    }
+
+    #interact-prompt {
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      background: rgba(18, 14, 12, 0.88);
+      border: 1px solid rgba(255, 209, 71, 0.48);
+      color: #ffe69c;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    #interact-prompt.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Cozy Corner HUD */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      width: 294px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-warm);
+      border-radius: 16px;
+      padding: 14px 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--amber-bright);
+    }
+
+    .level-pill {
+      background: rgba(245, 185, 81, 0.18);
+      border: 1px solid rgba(245, 185, 81, 0.4);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .xp-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .xp-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .xp-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e08e36, #ffd470);
+      box-shadow: 0 0 10px rgba(245, 185, 81, 0.6);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .zone-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(92, 225, 230, 0.08);
+      border: 1px solid rgba(92, 225, 230, 0.24);
+      color: #c9f7f9;
+    }
+
+    .pomo-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 8px 11px;
+    }
+
+    .pomo-left {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .pomo-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .pomo-time {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      color: #fff2dc;
+    }
+
+    .pomo-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-mini {
+      background: rgba(245, 185, 81, 0.16);
+      color: var(--amber-bright);
+      border: 1px solid rgba(245, 185, 81, 0.32);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-mini:hover {
+      background: rgba(245, 185, 81, 0.28);
+    }
+
+    .btn-mini.ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-mini.ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+    }
+
+    .btn-add-hw {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #d9822b, #f5b951);
+      color: #1c130b;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 16px rgba(245, 185, 81, 0.28);
+    }
+
+    .btn-add-hw:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 6px 20px rgba(245, 185, 81, 0.42);
+    }
+
+    /* Flight Nav HUD */
+    #flight-hud {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: rgba(14, 16, 24, 0.88);
+      border: 1px solid rgba(92, 225, 230, 0.42);
+      border-radius: 16px;
+      padding: 10px 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    #flight-hud.visible {
+      display: flex;
+    }
+
+    .flight-status-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12.5px;
+      color: #cceff2;
+    }
+
+    .flight-status-row b {
+      color: var(--cyan);
+    }
+
+    .flight-nav-btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .nav-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(92, 225, 230, 0.25);
+      color: #e6f9fa;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .nav-chip:hover {
+      background: rgba(92, 225, 230, 0.2);
+    }
+
+    .nav-chip.active {
+      background: rgba(92, 225, 230, 0.3);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .nav-chip.land {
+      background: linear-gradient(135deg, #43aa68, #7fd88f);
+      color: #0b1c10;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    /* Bottom controls bar */
+    #controls-hint {
+      position: fixed;
+      bottom: 16px;
+      left: 18px;
+      z-index: 20;
+      background: rgba(18, 14, 12, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    #controls-hint span b {
+      color: var(--amber-bright);
+      font-weight: 600;
+    }
+
+    /* Click to enter banner */
+    #lock-banner {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(22, 16, 13, 0.88);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 12px 22px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #lock-banner.hidden {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+    }
+
+    #lock-banner .title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--amber-bright);
+      margin-bottom: 3px;
+    }
+
+    #lock-banner .sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Seated Quick Pill */
+    #seated-pill {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(22, 17, 14, 0.92);
+      border: 1px solid var(--border-warm);
+      border-radius: 999px;
+      padding: 8px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      font-size: 12.5px;
+    }
+
+    #seated-pill.visible {
+      display: flex;
+    }
+
+    /* Toast notifications */
+    #toast-container {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(26, 20, 16, 0.94);
+      border: 1px solid rgba(255, 209, 71, 0.45);
+      color: #fff3d6;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      animation: toastIn 0.25s ease forwards;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 3, 6, 0.64);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 630px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-modal);
+      border: 1px solid var(--border-warm);
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+      color: var(--text-main);
+      position: relative;
+      user-select: text;
+    }
+
+    .modal-card.wide {
+      max-width: 860px;
+    }
+
+    .modal-card * {
+      user-select: text;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--amber-bright);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .location-banner {
+      font-size: 12px;
+      color: #c9f7f9;
+      background: rgba(92, 225, 230, 0.1);
+      border: 1px solid rgba(92, 225, 230, 0.24);
+      border-radius: 10px;
+      padding: 7px 11px;
+      margin-bottom: 14px;
+    }
+
+    .btn-close {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-close:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: rgba(245, 185, 81, 0.2);
+      color: var(--amber-bright);
+      border: 1px solid rgba(245, 185, 81, 0.35);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #dfd0be;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      background: rgba(12, 9, 8, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--amber);
+    }
+
+    .field textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .helper-text {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .color-chip.selected {
+      border-color: var(--amber-bright);
+      background: rgba(245, 185, 81, 0.15);
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-footer-right {
+      display: flex;
+      gap: 10px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d9822b, #f5b951);
+      color: #1c130b;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(245, 185, 81, 0.25);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 13.5px;
+      padding: 10px 16px;
+      border-radius: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #43aa68, #7fd88f);
+      color: #0b1c10;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(127, 216, 143, 0.25);
+    }
+
+    .btn-danger {
+      background: rgba(224, 108, 117, 0.14);
+      border: 1px solid rgba(224, 108, 117, 0.35);
+      color: #ff9ba3;
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 8px 13px;
+      border-radius: 10px;
+    }
+
+    .btn-danger:hover {
+      background: rgba(224, 108, 117, 0.28);
+      color: #ffd0d4;
+    }
+
+    /* Flashcard Quiz UI */
+    .flashcard-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .flashcard-box {
+      background: rgba(14, 10, 8, 0.85);
+      border: 1px solid rgba(245, 185, 81, 0.22);
+      border-radius: 14px;
+      padding: 22px 20px;
+      min-height: 165px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .fc-side-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .fc-question {
+      font-size: 17px;
+      line-height: 1.45;
+      font-weight: 600;
+      color: #fff6e8;
+    }
+
+    .fc-answer {
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.14);
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: #a8f0bc;
+    }
+
+    /* Kahoot Multiple Choice Builder & Arena */
+    .mc-builder-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mc-staged-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 130px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    .mc-staged-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    .kahoot-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .kahoot-streak {
+      background: rgba(245, 185, 81, 0.18);
+      border: 1px solid rgba(245, 185, 81, 0.4);
+      color: var(--amber-bright);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .kahoot-timer-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .kahoot-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #e06c75, #f5b951, #7fd88f);
+      transition: width 0.1s linear;
+    }
+
+    .kahoot-question {
+      background: rgba(12, 9, 8, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 18px;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      color: #fff6e8;
+      margin-bottom: 14px;
+    }
+
+    .kahoot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .k-opt {
+      padding: 15px 14px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.4);
+      border: 2px solid transparent;
+    }
+
+    .k-opt.c0 { background: #c83e4d; }
+    .k-opt.c1 { background: #2c6fbb; }
+    .k-opt.c2 { background: #c98a1e; }
+    .k-opt.c3 { background: #2e8b57; }
+
+    .k-opt:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .k-opt.correct-reveal {
+      border-color: #ffffff;
+      box-shadow: 0 0 20px rgba(127, 216, 143, 0.8);
+      transform: scale(1.02);
+    }
+
+    .k-opt.dimmed {
+      opacity: 0.34;
+    }
+
+    .kahoot-feedback {
+      text-align: center;
+      font-size: 14.5px;
+      font-weight: 700;
+      min-height: 22px;
+      margin-bottom: 6px;
+    }
+
+    /* Quest UI */
+    .quest-desc-box {
+      background: rgba(14, 10, 8, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 15px 16px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #ede2d5;
+      margin-bottom: 18px;
+      white-space: pre-wrap;
+    }
+
+    .xp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(127, 216, 143, 0.14);
+      border: 1px solid rgba(127, 216, 143, 0.35);
+      color: #9ff0b0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .error-msg {
+      color: #ff8e96;
+      font-size: 12.5px;
+      margin-top: -4px;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    /* Manage List */
+    .manage-section-title {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin: 12px 0 6px;
+      font-weight: 700;
+    }
+
+    .manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 340px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .manage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .manage-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+    }
+
+    .manage-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .manage-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Desk Source Reader Layout */
+    .desk-reader-grid {
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      gap: 16px;
+      min-height: 360px;
+    }
+
+    @media (max-width: 720px) {
+      .desk-reader-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .source-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-right: 1px solid rgba(255, 255, 255, 0.09);
+      padding-right: 14px;
+    }
+
+    .source-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 295px;
+      overflow-y: auto;
+    }
+
+    .source-item {
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .source-item:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .source-item.active {
+      background: rgba(245, 185, 81, 0.16);
+      border-color: rgba(245, 185, 81, 0.45);
+      color: var(--amber-bright);
+    }
+
+    .source-item small {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .source-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .source-article {
+      background: rgba(12, 9, 8, 0.85);
+      border: 1px solid rgba(245, 185, 81, 0.18);
+      border-radius: 14px;
+      padding: 18px 20px;
+      min-height: 290px;
+      max-height: 390px;
+      overflow-y: auto;
+      line-height: 1.65;
+      font-size: 14.5px;
+      color: #f3eadc;
+      white-space: pre-wrap;
+    }
+
+    .source-article-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--amber-bright);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Crosshair & Interact Prompt -->
+  <div id="crosshair-wrap">
+    <div id="crosshair"></div>
+    <div id="interact-prompt"></div>
+  </div>
+
+  <!-- Cozy Corner HUD -->
+  <aside id="hud">
+    <div class="hud-header">
+      <div class="level-badge">
+        <span class="level-pill" id="hud-level">LVL 1</span>
+        <span id="hud-rank">Void Scholar</span>
+      </div>
+      <div class="xp-text" id="hud-xp-text">0 / 100 XP</div>
+    </div>
+    <div class="xp-bar-track">
+      <div class="xp-bar-fill" id="hud-xp-fill"></div>
+    </div>
+
+    <div class="zone-pill">
+      <span id="hud-zone-label">🏠 Main Cabin</span>
+      <span id="hud-speed-label" style="opacity:0.8">On Foot</span>
+    </div>
+
+    <div class="pomo-box">
+      <div class="pomo-left">
+        <span class="pomo-label" id="pomo-mode-label">Pomodoro Focus</span>
+        <span class="pomo-time" id="pomo-display">25:00</span>
+      </div>
+      <div class="pomo-actions">
+        <button class="btn-mini" id="pomo-toggle">Start</button>
+        <button class="btn-mini ghost" id="pomo-reset" title="Reset 25:00">Reset</button>
+      </div>
+    </div>
+
+    <button class="btn-add-hw" id="btn-open-hw">
+      <span>+</span> Add Homework <span style="opacity:0.75;font-weight:600">(H)</span>
+    </button>
+  </aside>
+
+  <!-- Flight Nav HUD -->
+  <div id="flight-hud">
+    <div class="flight-status-row">
+      <span>🚀 <b>Cruising at 11.6 u/s</b> (2× walk speed)</span>
+      <span id="flight-target-status">Manual Steering — WASD / Space / Shift</span>
+    </div>
+    <div class="flight-nav-btns">
+      <button class="nav-chip" data-dest="cabin">[1] 🏠 Cabin</button>
+      <button class="nav-chip" data-dest="forest">[2] 🌲 Forest</button>
+      <button class="nav-chip" data-dest="playground">[3] 🎡 Playground</button>
+      <button class="nav-chip" data-dest="beach">[4] 🏖️ Beach</button>
+      <button class="nav-chip" data-dest="office">[5] 💻 Office</button>
+      <button class="nav-chip land" id="btn-land-ship" style="display:none;">[F] Land &amp; Exit</button>
+    </div>
+  </div>
+
+  <!-- Click-to-Lock Hint Banner -->
+  <div id="lock-banner">
+    <div class="title">Click anywhere in the 3D world to look around</div>
+    <div class="sub">Walk out the North Front Porch to board your Spaceship and fly to 4 distant study islands</div>
+  </div>
+
+  <!-- Seated Quick Pill -->
+  <div id="seated-pill">
+    <span id="seated-pill-label">🪑 Seated at Desk</span>
+    <button class="btn-mini" id="btn-reopen-desk">Open Sources</button>
+    <button class="btn-mini ghost" id="btn-stand-pill">Stand Up</button>
+  </div>
+
+  <!-- Controls Legend -->
+  <div id="controls-hint">
+    <span><b>WASD / Arrows</b> Move</span>
+    <span><b>Space</b> Jump / Ascend</span>
+    <span><b>E / Click</b> Interact / Sit / Board</span>
+    <span><b>H</b> Homework</span>
+    <span><b>Esc</b> Unlock</span>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container"></div>
+
+  <!-- Add / Manage Homework Modal -->
+  <div class="modal-backdrop" id="modal-homework">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h2 class="modal-title">Homework &amp; Study Library</h2>
+        <button class="btn-close" data-close="modal-homework">&times;</button>
+      </div>
+
+      <div class="location-banner" id="hw-location-banner"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="deck">Flashcard Book</button>
+        <button class="tab-btn" data-tab="mc">MC Quiz (Kahoot)</button>
+        <button class="tab-btn" data-tab="quest">Idea Orb</button>
+        <button class="tab-btn" data-tab="source">Desk Source</button>
+        <button class="tab-btn" data-tab="manage">Manage / Delete</button>
+      </div>
+
+      <!-- Tab 1: Flashcard Deck -->
+      <div id="tab-deck">
+        <div class="field">
+          <label for="deck-title">Subject Title (spawns a 3D book on the shelf)</label>
+          <input type="text" id="deck-title" placeholder="e.g., Organic Chemistry, World History..." maxlength="48" />
+        </div>
+        <div class="field">
+          <label for="deck-lines">Flashcards (one Question | Answer per line)</label>
+          <textarea id="deck-lines" placeholder="What organelle produces ATP? | Mitochondria&#10;What is Avogadro's number? | 6.022 × 10²³ mol⁻¹"></textarea>
+          <div class="helper-text" id="deck-count-hint">0 valid cards detected — separate question and answer with |</div>
+        </div>
+        <div class="field">
+          <label>Book Binding Color</label>
+          <div class="color-row" id="book-color-picker">
+            <button type="button" class="color-chip selected" data-color="#a63d40"><span class="dot" style="background:#a63d40"></span>Crimson</button>
+            <button type="button" class="color-chip" data-color="#2e6f65"><span class="dot" style="background:#2e6f65"></span>Sage</button>
+            <button type="button" class="color-chip" data-color="#35588a"><span class="dot" style="background:#35588a"></span>Cobalt</button>
+            <button type="button" class="color-chip" data-color="#b5762c"><span class="dot" style="background:#b5762c"></span>Ochre</button>
+            <button type="button" class="color-chip" data-color="#6b457a"><span class="dot" style="background:#6b457a"></span>Plum</button>
+          </div>
+        </div>
+        <div class="error-msg" id="deck-error"></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button class="btn-secondary" data-close="modal-homework">Cancel</button>
+            <button class="btn-primary" id="save-deck-btn">Spawn Flashcard Book</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Kahoot-Style Multiple Choice Quiz -->
+      <div id="tab-mc" style="display:none;">
+        <div class="field">
+          <label for="mc-title">Quiz Title (spawns a gold-banded MC Quiz book on shelf)</label>
+          <input type="text" id="mc-title" placeholder="e.g., Cell Biology Kahoot, US History Review..." maxlength="48" />
+        </div>
+        <div class="field">
+          <label for="mc-question">Add a Multiple Choice Question</label>
+          <input type="text" id="mc-question" placeholder="Enter question prompt..." />
+        </div>
+        <div class="mc-builder-grid">
+          <div class="field" style="margin:0"><input type="text" id="mc-opt-0" placeholder="Option A (Red ▲)" /></div>
+          <div class="field" style="margin:0"><input type="text" id="mc-opt-1" placeholder="Option B (Blue ◆)" /></div>
+          <div class="field" style="margin:0"><input type="text" id="mc-opt-2" placeholder="Option C (Gold ●)" /></div>
+          <div class="field" style="margin:0"><input type="text" id="mc-opt-3" placeholder="Option D (Green ■)" /></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+          <div class="field" style="margin:0;flex:1;">
+            <select id="mc-correct-idx">
+              <option value="0">Correct Answer: Option A (▲)</option>
+              <option value="1">Correct Answer: Option B (◆)</option>
+              <option value="2">Correct Answer: Option C (●)</option>
+              <option value="3">Correct Answer: Option D (■)</option>
+            </select>
+          </div>
+          <button type="button" class="btn-mini" id="mc-add-q-btn" style="padding:9px 14px;">+ Add Question</button>
+        </div>
+        <div class="mc-staged-list" id="mc-staged-list"></div>
+        <div class="error-msg" id="mc-error"></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button class="btn-secondary" data-close="modal-homework">Cancel</button>
+            <button class="btn-primary" id="save-mc-btn">Spawn MC Quiz Book</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Homework Quest -->
+      <div id="tab-quest" style="display:none;">
+        <div class="field">
+          <label for="quest-title">Quest Title (spawns a glowing Idea Orb outside)</label>
+          <input type="text" id="quest-title" placeholder="e.g., Finish Calculus Problem Set 4" maxlength="54" />
+        </div>
+        <div class="field">
+          <label for="quest-desc">Assignment Description</label>
+          <textarea id="quest-desc" placeholder="Describe what needs to be done, page numbers, or notes..."></textarea>
+        </div>
+        <div class="field">
+          <label>Idea Orb Glow Color</label>
+          <div class="color-row" id="orb-color-picker">
+            <button type="button" class="color-chip selected" data-orb="amber"><span class="dot" style="background:#ffaa33;box-shadow:0 0 8px #ffaa33"></span>Warm Amber</button>
+            <button type="button" class="color-chip" data-orb="cyan"><span class="dot" style="background:#4deeea;box-shadow:0 0 8px #4deeea"></span>Soft Cyan</button>
+            <button type="button" class="color-chip" data-orb="violet"><span class="dot" style="background:#b565ff;box-shadow:0 0 8px #b565ff"></span>Violet</button>
+          </div>
+        </div>
+        <div class="error-msg" id="quest-error"></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button class="btn-secondary" data-close="modal-homework">Cancel</button>
+            <button class="btn-primary" id="save-quest-btn">Spawn Idea Orb</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Reading Source -->
+      <div id="tab-source" style="display:none;">
+        <div class="field">
+          <label for="source-title">Source Title (readable on any desk)</label>
+          <input type="text" id="source-title" placeholder="e.g., Biology Chapter 7 Reading, Essay Notes..." maxlength="60" />
+        </div>
+        <div class="field">
+          <label for="source-body">Source Text</label>
+          <textarea id="source-body" style="min-height:165px;" placeholder="Paste or type your article, textbook excerpt, lecture notes, or study guide here..."></textarea>
+        </div>
+        <div class="error-msg" id="source-error"></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button class="btn-secondary" data-close="modal-homework">Cancel</button>
+            <button class="btn-primary" id="save-source-btn">Save Reading Source</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Manage / Delete -->
+      <div id="tab-manage" style="display:none;">
+        <div class="manage-list" id="manage-list-container"></div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button class="btn-primary" data-close="modal-homework">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flashcard Quiz Modal -->
+  <div class="modal-backdrop" id="modal-quiz">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h2 class="modal-title" id="quiz-title">Subject</h2>
+        <button class="btn-close" data-close="modal-quiz">&times;</button>
+      </div>
+      <div class="flashcard-meta">
+        <span id="quiz-progress">Card 1 of 4</span>
+        <span id="quiz-session-xp" style="color:var(--success);font-weight:600;">+0 XP this session</span>
+      </div>
+      <div class="flashcard-box" id="quiz-card-box">
+        <div class="fc-side-label">Question</div>
+        <div class="fc-question" id="quiz-question"></div>
+        <div class="fc-answer" id="quiz-answer" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-danger" id="delete-book-btn">Delete Book</button>
+        <div class="modal-footer-right" id="quiz-controls"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kahoot Multiple Choice Quiz Modal -->
+  <div class="modal-backdrop" id="modal-kahoot">
+    <div class="modal-card wide">
+      <div class="modal-top">
+        <h2 class="modal-title" id="kahoot-title">⚡ Kahoot Quiz</h2>
+        <button class="btn-close" data-close="modal-kahoot">&times;</button>
+      </div>
+      <div class="kahoot-top-bar">
+        <span id="kahoot-progress">Question 1 of 4</span>
+        <span class="kahoot-streak" id="kahoot-streak">🔥 Streak: 0</span>
+        <span id="kahoot-score" style="color:var(--success);font-weight:700;">Score: 0</span>
+      </div>
+      <div class="kahoot-timer-track"><div class="kahoot-timer-fill" id="kahoot-timer-fill"></div></div>
+      <div class="kahoot-question" id="kahoot-question">Question text</div>
+      <div class="kahoot-grid" id="kahoot-options"></div>
+      <div class="kahoot-feedback" id="kahoot-feedback"></div>
+      <div class="modal-footer">
+        <button class="btn-danger" id="delete-kahoot-btn">Delete Quiz Book</button>
+        <div class="modal-footer-right" id="kahoot-footer-btns"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Homework Quest Modal -->
+  <div class="modal-backdrop" id="modal-quest">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h2 class="modal-title" id="view-quest-title">Quest Title</h2>
+        <button class="btn-close" data-close="modal-quest">&times;</button>
+      </div>
+      <div class="xp-pill" id="view-quest-badge">✨ Reward: +100 XP</div>
+      <div class="quest-desc-box" id="view-quest-desc"></div>
+      <div class="modal-footer">
+        <button class="btn-danger" id="delete-orb-btn">Delete Orb</button>
+        <div class="modal-footer-right">
+          <button class="btn-secondary" data-close="modal-quest">Keep Studying</button>
+          <button class="btn-success" id="complete-quest-btn">Complete Quest (+100 XP)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Desk Source Reader Modal (when seated at Cabin or any Island Desk) -->
+  <div class="modal-backdrop" id="modal-desk-reader">
+    <div class="modal-card wide">
+      <div class="modal-top">
+        <h2 class="modal-title" id="desk-modal-title">🪑 Study Desk — Reading Sources</h2>
+        <button class="btn-close" id="desk-minimize-btn" title="Look out while seated">&minus;</button>
+      </div>
+
+      <div class="desk-reader-grid">
+        <div class="source-sidebar">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:12px;font-weight:700;color:var(--amber);text-transform:uppercase;letter-spacing:0.06em;">Your Sources</span>
+            <button class="btn-mini" id="desk-add-source-btn">+ New</button>
+          </div>
+          <div class="source-list" id="desk-source-list"></div>
+          <button class="btn-mini" id="desk-new-book-btn" style="margin-top:6px;">📚 Make Book Here</button>
+        </div>
+
+        <div class="source-pane">
+          <div class="source-article" id="desk-article-view">
+            <div style="color:var(--text-muted)">Select a source from the list on the left to start reading.</div>
+          </div>
+          <div class="modal-footer" style="margin-top:0;">
+            <button class="btn-danger" id="desk-delete-source-btn" style="display:none;">Delete Source</button>
+            <div class="modal-footer-right">
+              <button class="btn-success" id="desk-finish-reading-btn" style="display:none;">Finish Reading (+25 XP)</button>
+              <button class="btn-secondary" id="desk-look-btn">Look Around</button>
+              <button class="btn-primary" id="desk-stand-btn">Stand Up</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+    // =========================================================================
+    // 1. ZONES METADATA & PERSISTENCE (localStorage)
+    // =========================================================================
+    const ZONES = {
+      cabin: { id: 'cabin', name: 'Main Cabin', icon: '🏠', color: '#ffd470', center: new THREE.Vector3(0, 0, 0), dockPos: new THREE.Vector3(0, 0, -18.0), dockRot: 0 },
+      forest: { id: 'forest', name: 'Forest & Waterfall Island', icon: '🌲', color: '#7fd88f', center: new THREE.Vector3(-84, 0, -98), dockPos: new THREE.Vector3(-84, 0, -79.8), dockRot: Math.PI },
+      playground: { id: 'playground', name: 'Giant Playground Island', icon: '🎡', color: '#ff8a80', center: new THREE.Vector3(84, 0, -98), dockPos: new THREE.Vector3(84, 0, -79.8), dockRot: Math.PI },
+      beach: { id: 'beach', name: 'Tropical Beach Island', icon: '🏖️', color: '#5ce1e6', center: new THREE.Vector3(116, 0, -18), dockPos: new THREE.Vector3(97.8, 0, -18), dockRot: Math.PI / 2 },
+      office: { id: 'office', name: 'Computer Office Island', icon: '💻', color: '#b678ff', center: new THREE.Vector3(-116, 0, -18), dockPos: new THREE.Vector3(-97.8, 0, -18), dockRot: -Math.PI / 2 }
+    };
+
+    const STORAGE_KEY = 'cozy_void_study_v1';
+
+    const STARTER_SOURCES = [
+      {
+        id: 'starter-src-1',
+        title: 'Active Recall & Spaced Study',
+        body: `Active recall is one of the highest-leverage study techniques available. Instead of passively re-reading notes, force your brain to retrieve information from memory before checking the answer.\n\nExplore your world:\n• Walk out the North Front Porch to board your Spaceship (2× walking speed!) and visit 4 distant study islands.\n• Books created on an island desk appear on that island's 20-book shelf AND the Main Cabin shelf.`
+      },
+      {
+        id: 'starter-src-2',
+        title: 'Notes on Black Holes & Gravity',
+        body: `In general relativity, a black hole is a region of spacetime where gravity is so strong that nothing—no particles or even electromagnetic radiation such as light—can escape from inside the event horizon.\n\n1. Schwarzschild Radius: The radius defining the event horizon of a non-rotating black hole.\n2. Accretion Disk: Superheated gas and dust spiraling inward.\n3. Hawking Radiation: Theoretical thermal radiation predicted near the event horizon.`
+      }
+    ];
+
+    const STARTER_STATE = {
+      xp: 0,
+      decks: [
+        {
+          id: 'starter-astronomy',
+          title: 'Astronomy 101',
+          kind: 'flashcard',
+          originZone: 'cabin',
+          color: '#35588a',
+          cards: [
+            { q: 'What is the boundary around a black hole beyond which light cannot escape?', a: 'The Event Horizon' },
+            { q: 'Which star is closest to our Solar System after the Sun?', a: 'Proxima Centauri (~4.24 light-years away)' },
+            { q: 'What type of galaxy is the Milky Way?', a: 'A barred spiral galaxy' },
+            { q: 'What force drives fusion in a main-sequence star’s core?', a: 'Gravitational pressure overcoming electrostatic repulsion' }
+          ]
+        },
+        {
+          id: 'starter-rhetoric',
+          title: 'Literary Craft',
+          kind: 'flashcard',
+          originZone: 'cabin',
+          color: '#a63d40',
+          cards: [
+            { q: 'What rhetorical appeal relies on credibility and character?', a: 'Ethos' },
+            { q: 'What is a "bildungsroman" novel?', a: 'A coming-of-age story following a protagonist’s growth' },
+            { q: 'Define "anaphora" in writing.', a: 'Repetition of a word or phrase at the start of successive clauses' },
+            { q: 'What is dramatic irony?', a: 'When the audience knows a crucial truth that characters do not' }
+          ]
+        },
+        {
+          id: 'starter-kahoot-1',
+          title: 'Void Trivia Quiz',
+          kind: 'kahoot',
+          originZone: 'cabin',
+          color: '#b5762c',
+          questions: [
+            { q: 'Which planet in our Solar System has the most moons?', options: ['Earth', 'Jupiter', 'Saturn', 'Mars'], correct: 2 },
+            { q: 'What is the powerhouse organelle of a eukaryotic cell?', options: ['Ribosome', 'Mitochondria', 'Golgi body', 'Lysosome'], correct: 1 },
+            { q: 'Which programming language runs natively in every web browser?', options: ['Python', 'JavaScript', 'Rust', 'C++'], correct: 1 }
+          ]
+        }
+      ],
+      quests: [
+        { id: 'starter-orb-1', title: 'Read Chapter 4 Notes', description: 'Review your lecture highlights and write a 3-bullet summary at the study desk.', color: 'amber' },
+        { id: 'starter-orb-2', title: 'Draft Problem Set Outline', description: 'Sketch out equations for problems 1–5 so tomorrow starts smoothly.', color: 'cyan' },
+        { id: 'starter-orb-3', title: 'Fly to an Island Shelf', description: 'Board the spaceship on the front porch and fly 10 seconds to any study island.', color: 'violet' }
+      ],
+      sources: structuredClone(STARTER_SOURCES)
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const fresh = structuredClone(STARTER_STATE);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+          return fresh;
+        }
+        const parsed = JSON.parse(raw);
+        const decks = (Array.isArray(parsed.decks) ? parsed.decks : []).map((d) => ({
+          ...d,
+          kind: d.kind || 'flashcard',
+          originZone: ZONES[d.originZone] ? d.originZone : 'cabin'
+        }));
+        return {
+          xp: Number.isFinite(parsed.xp) ? parsed.xp : 0,
+          decks,
+          quests: Array.isArray(parsed.quests) ? parsed.quests : [],
+          sources: Array.isArray(parsed.sources) ? parsed.sources : structuredClone(STARTER_SOURCES)
+        };
+      } catch {
+        return structuredClone(STARTER_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not persist to localStorage:', e);
+      }
+    }
+
+    const appState = loadState();
+
+    // =========================================================================
+    // 2. AUDIO CHIMES (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    function playChime(type = 'xp') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const notes = type === 'level'
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : type === 'quest'
+          ? [440, 554.37, 659.25, 880]
+          : type === 'wrong'
+          ? [240, 190]
+          : type === 'timer'
+          ? [587.33, 440, 587.33]
+          : [523.25, 659.25];
+
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type === 'wrong' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.38);
+        });
+      } catch {
+        // Ignore audio errors
+      }
+    }
+
+    // =========================================================================
+    // 3. LEVELING, XP HUD & POMODORO TIMER
+    // =========================================================================
+    const RANKS = ['Void Scholar', 'Lantern Keeper', 'Hearth Reader', 'Starlight Scribe', 'Astral Sage', 'Void Archmage'];
+
+    function getLevelInfo(totalXp) {
+      let level = 1;
+      let remaining = totalXp;
+      let needed = 100;
+      while (remaining >= needed) {
+        remaining -= needed;
+        level++;
+        needed = 100 + (level - 1) * 50;
+      }
+      return { level, current: remaining, needed };
+    }
+
+    const hudLevelEl = document.getElementById('hud-level');
+    const hudRankEl = document.getElementById('hud-rank');
+    const hudXpTextEl = document.getElementById('hud-xp-text');
+    const hudXpFillEl = document.getElementById('hud-xp-fill');
+    const hudZoneEl = document.getElementById('hud-zone-label');
+    const hudSpeedEl = document.getElementById('hud-speed-label');
+
+    function updateHUD() {
+      const info = getLevelInfo(appState.xp);
+      hudLevelEl.textContent = `LVL ${info.level}`;
+      hudRankEl.textContent = RANKS[Math.min(info.level - 1, RANKS.length - 1)];
+      hudXpTextEl.textContent = `${info.current} / ${info.needed} XP`;
+      hudXpFillEl.style.width = `${Math.min(100, (info.current / info.needed) * 100)}%`;
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 320);
+      }, 2900);
+    }
+
+    function awardXP(amount, reason) {
+      const before = getLevelInfo(appState.xp).level;
+      appState.xp += amount;
+      saveState();
+      updateHUD();
+      const after = getLevelInfo(appState.xp).level;
+      if (after > before) {
+        playChime('level');
+        showToast(`✨ +${amount} XP (${reason}) — Level Up! Level ${after}`);
+      } else {
+        playChime(amount >= 100 ? 'quest' : 'xp');
+        showToast(`+${amount} XP — ${reason}`);
+      }
+    }
+
+    updateHUD();
+
+    // Pomodoro Timer
+    const POMO_SECONDS = 25 * 60;
+    let pomoRemaining = POMO_SECONDS;
+    let pomoRunning = false;
+    let pomoInterval = null;
+
+    const pomoDisplay = document.getElementById('pomo-display');
+    const pomoToggleBtn = document.getElementById('pomo-toggle');
+    const pomoResetBtn = document.getElementById('pomo-reset');
+
+    function renderPomo() {
+      const mins = Math.floor(pomoRemaining / 60);
+      const secs = pomoRemaining % 60;
+      pomoDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    pomoToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (pomoRunning) {
+        pomoRunning = false;
+        clearInterval(pomoInterval);
+        pomoToggleBtn.textContent = 'Start';
+      } else {
+        pomoRunning = true;
+        pomoToggleBtn.textContent = 'Pause';
+        pomoInterval = setInterval(() => {
+          if (pomoRemaining > 0) {
+            pomoRemaining--;
+            renderPomo();
+          } else {
+            pomoRunning = false;
+            clearInterval(pomoInterval);
+            pomoToggleBtn.textContent = 'Start';
+            playChime('timer');
+            awardXP(50, 'Pomodoro Complete!');
+            pomoRemaining = POMO_SECONDS;
+            renderPomo();
+          }
+        }, 1000);
+      }
+    });
+
+    pomoResetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pomoRunning = false;
+      clearInterval(pomoInterval);
+      pomoRemaining = POMO_SECONDS;
+      pomoToggleBtn.textContent = 'Start';
+      renderPomo();
+    });
+
+    renderPomo();
+
+    // =========================================================================
+    // 4. THREE.JS SCENE, CAMERA, RENDERER & PROCEDURAL TEXTURES
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020205);
+    scene.fog = new THREE.FogExp2(0x030308, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 480);
+    camera.position.set(0, 1.7, 4.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+    container.appendChild(renderer.domElement);
+
+    const controls = new PointerLockControls(camera, renderer.domElement);
+
+    // Procedural Textures
+    function createOakFloorTexture(repX = 10, repY = 10) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#6f4727';
+      ctx.fillRect(0, 0, 512, 512);
+      const planks = 8;
+      const plankH = 512 / planks;
+      for (let i = 0; i < planks; i++) {
+        const y = i * plankH;
+        const tone = 95 + Math.floor(Math.sin(i * 2.1) * 14);
+        ctx.fillStyle = `rgb(${tone + 20}, ${Math.floor(tone * 0.66)}, ${Math.floor(tone * 0.36)})`;
+        ctx.fillRect(0, y, 512, plankH - 2);
+        for (let g = 0; g < 16; g++) {
+          ctx.fillStyle = g % 2 === 0 ? 'rgba(40, 20, 8, 0.14)' : 'rgba(220, 165, 105, 0.08)';
+          ctx.fillRect(0, y + Math.random() * (plankH - 4), 512, 1 + Math.random() * 2);
+        }
+        ctx.fillStyle = '#331d0d';
+        ctx.fillRect(0, y + plankH - 2, 512, 2);
+        const jointX = ((i * 173 + 80) % 440) + 30;
+        ctx.fillRect(jointX, y, 2, plankH);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repX, repY);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBrickTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#473c36';
+      ctx.fillRect(0, 0, 512, 512);
+      const rows = 12, cols = 6, bh = 512 / rows, bw = 512 / cols;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (bw / 2);
+        for (let col = -1; col <= cols; col++) {
+          const v = Math.floor(Math.sin(r * 7 + col * 13) * 18);
+          ctx.fillStyle = `rgb(${135 + v}, ${62 + Math.floor(v * 0.5)}, ${46 + Math.floor(v * 0.4)})`;
+          ctx.fillRect(col * bw + offset + 3, r * bh + 3, bw - 6, bh - 6);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRugTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#7c3228';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#d9a45b';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(22, 22, 468, 468);
+      ctx.strokeStyle = '#2d4b4a';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(46, 46, 420, 420);
+      ctx.fillStyle = '#b95835';
+      ctx.beginPath();
+      ctx.moveTo(256, 86); ctx.lineTo(426, 256); ctx.lineTo(256, 426); ctx.lineTo(86, 256);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#f0c987'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.fillStyle = '#284245';
+      ctx.beginPath();
+      ctx.moveTo(256, 156); ctx.lineTo(356, 256); ctx.lineTo(256, 356); ctx.lineTo(156, 256);
+      ctx.closePath(); ctx.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createGlowSpriteTexture(innerColor, outerColor) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.35, outerColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const oakTex = createOakFloorTexture(9, 9);
+    const porchTex = createOakFloorTexture(14, 14);
+    const brickTex = createBrickTexture();
+    const rugTex = createRugTexture();
+
+    // =========================================================================
+    // 5. ZONE COLLISION SYSTEM & INTERACTIVE REGISTRY
+    // =========================================================================
+    const collidersByZone = { cabin: [], forest: [], playground: [], beach: [], office: [] };
+    function addZoneCollider(zoneId, minX, maxX, minZ, maxZ) {
+      collidersByZone[zoneId].push({ minX, maxX, minZ, maxZ });
+    }
+
+    const PLAYER_RADIUS = 0.36;
+    const interactiveMeshes = [];
+
+    // Check walkable bounds per zone (each island is 30x30 + its landing dock)
+    function isInsideWalkableArea(x, z, zoneId) {
+      if (zoneId === 'cabin') {
+        const onPorch = x >= -13.35 && x <= 13.35 && z >= -13.35 && z <= 13.35;
+        const onDock = x >= -3.65 && x <= 3.65 && z >= -20.5 && z <= -13.0;
+        return onPorch || onDock;
+      }
+      if (zoneId === 'forest') {
+        const onIsland = x >= -98.4 && x <= -69.6 && z >= -112.4 && z <= -83.6;
+        const onDock = x >= -87.0 && x <= -81.0 && z >= -84.0 && z <= -77.0;
+        return onIsland || onDock;
+      }
+      if (zoneId === 'playground') {
+        const onIsland = x >= 69.6 && x <= 98.4 && z >= -112.4 && z <= -83.6;
+        const onDock = x >= 81.0 && x <= 87.0 && z >= -84.0 && z <= -77.0;
+        return onIsland || onDock;
+      }
+      if (zoneId === 'beach') {
+        const onIsland = x >= 101.6 && x <= 130.4 && z >= -32.4 && z <= -3.6;
+        const onDock = x >= 95.0 && x <= 102.0 && z >= -21.0 && z <= -15.0;
+        return onIsland || onDock;
+      }
+      if (zoneId === 'office') {
+        const onIsland = x >= -130.4 && x <= -101.6 && z >= -32.4 && z <= -3.6;
+        const onDock = x >= -102.0 && x <= -95.0 && z >= -21.0 && z <= -15.0;
+        return onIsland || onDock;
+      }
+      return false;
+    }
+
+    let currentZone = 'cabin';
+
+    function collidesAt(x, z, zoneId = currentZone) {
+      if (!isInsideWalkableArea(x, z, zoneId)) return true;
+      const list = collidersByZone[zoneId] || [];
+      for (const box of list) {
+        const closestX = Math.max(box.minX, Math.min(x, box.maxX));
+        const closestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
+        const dx = x - closestX;
+        const dz = z - closestZ;
+        if (dx * dx + dz * dz < PLAYER_RADIUS * PLAYER_RADIUS) return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 6. SHARED MATERIALS & LIGHTING
+    // =========================================================================
+    const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.85 });
+    const woodWallMat = new THREE.MeshStandardMaterial({ color: 0x623e24, roughness: 0.82 });
+    const woodTrimMat = new THREE.MeshStandardMaterial({ color: 0x452b19, roughness: 0.75 });
+    const ceilingPlankMat = new THREE.MeshStandardMaterial({ color: 0x523420, roughness: 0.88, side: THREE.DoubleSide });
+    const oakFloorMat = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.62, metalness: 0.05 });
+    const porchFloorMat = new THREE.MeshStandardMaterial({ map: porchTex, color: 0xc29e7a, roughness: 0.82 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc99c4a, metalness: 0.7, roughness: 0.28 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xaad8ff,
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.08,
+      metalness: 0.1,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    // Global Starlight Illumination (keeps distant islands visible in void without blowing up PointLight count)
+    const ambientLight = new THREE.AmbientLight(0x3a2f44, 1.3);
+    scene.add(ambientLight);
+    const hemiLight = new THREE.HemisphereLight(0x5e547a, 0x4d311e, 1.0);
+    scene.add(hemiLight);
+    const moonDirLight = new THREE.DirectionalLight(0xbcd4ff, 0.72);
+    moonDirLight.position.set(45, 90, 50);
+    scene.add(moonDirLight);
+
+    // =========================================================================
+    // 7. MAIN CABIN (20x20 + 28x28 PORCH + FRONT LANDING PIER + EXTRA FURNITURE)
+    // =========================================================================
+    const porchDeck = new THREE.Mesh(new THREE.BoxGeometry(28.0, 0.3, 28.0), porchFloorMat);
+    porchDeck.position.set(0, -0.15, 0);
+    porchDeck.receiveShadow = true;
+    scene.add(porchDeck);
+
+    const interiorFloor = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.04, 20.0), oakFloorMat);
+    interiorFloor.position.set(0, 0.01, 0);
+    interiorFloor.receiveShadow = true;
+    scene.add(interiorFloor);
+
+    // North Front Landing Pier for Spaceship (x: [-4.2, 4.2], z: [-21.0, -14.0])
+    const cabinPier = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.3, 7.2), porchFloorMat);
+    cabinPier.position.set(0, -0.15, -17.5);
+    cabinPier.receiveShadow = true;
+    scene.add(cabinPier);
+
+    // Glowing landing pad ring on pier
+    const padRingMat = new THREE.MeshBasicMaterial({ color: 0x4deeea, transparent: true, opacity: 0.45 });
+    const cabinPadRing = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.35, 36), padRingMat);
+    cabinPadRing.rotation.x = -Math.PI / 2;
+    cabinPadRing.position.set(0, 0.02, -18.0);
+    scene.add(cabinPadRing);
+
+    for (const px of [-13.5, 0, 13.5]) {
+      for (const pz of [-13.5, 13.5]) {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 16, 0.4), woodDarkMat);
+        pillar.position.set(px, -8.2, pz);
+        scene.add(pillar);
+      }
+    }
+
+    function buildPorchRailing(x1, z1, x2, z2) {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      const group = new THREE.Group();
+      group.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+      group.rotation.y = Math.atan2(dx, dz);
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, len), woodTrimMat);
+      topRail.position.y = 0.94;
+      group.add(topRail);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, len), woodTrimMat);
+      botRail.position.y = 0.14;
+      group.add(botRail);
+      const count = Math.floor(len / 0.44);
+      for (let i = 0; i <= count; i++) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.78, 0.055), woodWallMat);
+        post.position.set(0, 0.53, -len / 2 + (i / count) * len);
+        group.add(post);
+      }
+      scene.add(group);
+    }
+
+    // North railing has a 4.4m gangway opening to the spaceship pier!
+    buildPorchRailing(-13.8, -13.8, -2.2, -13.8);
+    buildPorchRailing(2.2, -13.8, 13.8, -13.8);
+    buildPorchRailing(-4.1, -21.0, -4.1, -13.8);
+    buildPorchRailing(4.1, -21.0, 4.1, -13.8);
+    buildPorchRailing(-13.8, 13.8, 13.8, 13.8);
+    buildPorchRailing(-13.8, -13.8, -13.8, 13.8);
+    buildPorchRailing(13.8, -13.8, 13.8, 13.8);
+
+    // Porch Corner Lanterns (using emissive glow + 2 shared porch PointLights)
+    for (const [cx, cz] of [[-13.8, -13.8], [13.8, -13.8], [-13.8, 13.8], [13.8, 13.8], [-4.1, -21.0], [4.1, -21.0]]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.38, 0.2), woodDarkMat);
+      post.position.set(cx, 0.69, cz);
+      scene.add(post);
+      const lanternBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.08, 0.24, 8),
+        new THREE.MeshStandardMaterial({ color: 0xffc86b, emissive: 0xff9a2e, emissiveIntensity: 2.0 })
+      );
+      lanternBody.position.set(cx, 1.5, cz);
+      scene.add(lanternBody);
+    }
+    const pierLight = new THREE.PointLight(0x88e8ff, 2.8, 18, 1.5);
+    pierLight.position.set(0, 3.2, -17.5);
+    scene.add(pierLight);
+
+    const WALL_H = 3.6;
+    function addWallBox(x, y, z, w, h, d, mat = woodWallMat, collide = true) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      if (collide) addZoneCollider('cabin', x - w / 2, x + w / 2, z - d / 2, z + d / 2);
+      return mesh;
+    }
+
+    function addWindow(x, z, width, isZAligned) {
+      const thick = 0.24, sillH = 0.8, headH = 0.65, winH = WALL_H - sillH - headH, winY = sillH + winH / 2;
+      if (!isZAligned) {
+        addWallBox(x, sillH / 2, z, width, sillH, thick, woodWallMat, true);
+        addWallBox(x, WALL_H - headH / 2, z, width, headH, thick, woodWallMat, false);
+        const glass = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.12, winH), glassMat);
+        glass.position.set(x, winY, z);
+        scene.add(glass);
+        for (const offset of [-width / 2 + 0.06, -width / 4, 0, width / 4, width / 2 - 0.06]) {
+          addWallBox(x + offset, winY, z, 0.08, winH, 0.26, woodTrimMat, false);
+        }
+        addWallBox(x, winY, z, width, 0.06, 0.26, woodTrimMat, false);
+      } else {
+        addWallBox(x, sillH / 2, z, thick, sillH, width, woodWallMat, true);
+        addWallBox(x, WALL_H - headH / 2, z, thick, headH, width, woodWallMat, false);
+        const glass = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.12, winH), glassMat);
+        glass.position.set(x, winY, z);
+        glass.rotation.y = Math.PI / 2;
+        scene.add(glass);
+        for (const offset of [-width / 2 + 0.06, -width / 4, 0, width / 4, width / 2 - 0.06]) {
+          addWallBox(x, winY, z + offset, 0.26, winH, 0.08, woodTrimMat, false);
+        }
+        addWallBox(x, winY, z, 0.26, 0.06, width, woodTrimMat, false);
+      }
+    }
+
+    function addOpenFrenchDoor(x, z, swingOutDir = -1) {
+      addWallBox(x, 3.15, z, 2.8, 0.9, 0.26, woodWallMat, false);
+      for (const side of [-1, 1]) {
+        const doorGroup = new THREE.Group();
+        doorGroup.position.set(x + side * 1.38, 1.35, z);
+        doorGroup.rotation.y = side * swingOutDir * 1.2;
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.24, 2.68, 0.08), woodTrimMat);
+        frame.position.x = -side * 0.62;
+        doorGroup.add(frame);
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 2.0), glassMat);
+        pane.position.set(-side * 0.62, 0.15, 0.045);
+        doorGroup.add(pane);
+        scene.add(doorGroup);
+      }
+    }
+
+    // Cabin Walls
+    addWallBox(-9.31, WALL_H / 2, -10.0, 1.62, WALL_H, 0.26);
+    addWindow(-5.5, -10.0, 6.0, false);
+    addWallBox(-1.95, WALL_H / 2, -10.0, 1.1, WALL_H, 0.26);
+    addOpenFrenchDoor(0, -10.0, -1);
+    addWallBox(1.95, WALL_H / 2, -10.0, 1.1, WALL_H, 0.26);
+    addWindow(5.5, -10.0, 6.0, false);
+    addWallBox(9.31, WALL_H / 2, -10.0, 1.62, WALL_H, 0.26);
+
+    addWallBox(-9.31, WALL_H / 2, 10.0, 1.62, WALL_H, 0.26);
+    addWindow(-5.5, 10.0, 6.0, false);
+    addWallBox(-1.95, WALL_H / 2, 10.0, 1.1, WALL_H, 0.26);
+    addOpenFrenchDoor(0, 10.0, 1);
+    addWallBox(1.95, WALL_H / 2, 10.0, 1.1, WALL_H, 0.26);
+    addWindow(5.5, 10.0, 6.0, false);
+    addWallBox(9.31, WALL_H / 2, 10.0, 1.62, WALL_H, 0.26);
+
+    addWallBox(-10.0, WALL_H / 2, -9.25, 0.26, WALL_H, 1.5);
+    addWindow(-10.0, -5.85, 5.3, true);
+    addWallBox(-10.0, WALL_H / 2, 0, 0.26, WALL_H, 6.4);
+    addWindow(-10.0, 5.85, 5.3, true);
+    addWallBox(-10.0, WALL_H / 2, 9.25, 0.26, WALL_H, 1.5);
+
+    addWallBox(10.0, WALL_H / 2, -9.25, 0.26, WALL_H, 1.5);
+    addWindow(10.0, -6.25, 4.5, true);
+    addWallBox(10.0, WALL_H / 2, 0, 0.26, WALL_H, 8.0);
+    addWindow(10.0, 6.25, 4.5, true);
+    addWallBox(10.0, WALL_H / 2, 9.25, 0.26, WALL_H, 1.5);
+
+    // Pitched Roof & Timber Beams
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-10.14, WALL_H); gableShape.lineTo(0, 6.8); gableShape.lineTo(10.14, WALL_H); gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 0.24, bevelEnabled: false });
+    const northGable = new THREE.Mesh(gableGeo, woodWallMat); northGable.position.set(0, 0, -10.12); scene.add(northGable);
+    const southGable = new THREE.Mesh(gableGeo, woodWallMat); southGable.position.set(0, 0, 9.88); scene.add(southGable);
+
+    const slopeRun = 10.9, slopeRise = 6.85 - 3.35, slopeLen = Math.hypot(slopeRun, slopeRise), slopeAngle = Math.atan2(slopeRise, slopeRun);
+    const leftRoof = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.2, 21.6), ceilingPlankMat);
+    leftRoof.position.set(-5.3, 5.12, 0); leftRoof.rotation.z = slopeAngle; scene.add(leftRoof);
+    const rightRoof = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.2, 21.6), ceilingPlankMat);
+    rightRoof.position.set(5.3, 5.12, 0); rightRoof.rotation.z = -slopeAngle; scene.add(rightRoof);
+    const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 21.4), woodDarkMat);
+    ridgeBeam.position.set(0, 6.62, 0); scene.add(ridgeBeam);
+
+    for (let z = -7.5; z <= 7.6; z += 2.5) {
+      const lR = new THREE.Mesh(new THREE.BoxGeometry(slopeLen - 0.5, 0.26, 0.24), woodDarkMat);
+      lR.position.set(-5.2, 4.98, z); lR.rotation.z = slopeAngle; scene.add(lR);
+      const rR = new THREE.Mesh(new THREE.BoxGeometry(slopeLen - 0.5, 0.26, 0.24), woodDarkMat);
+      rR.position.set(5.2, 4.98, z); rR.rotation.z = -slopeAngle; scene.add(rR);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.22, 0.22), woodDarkMat);
+      tie.position.set(0, 4.15, z); scene.add(tie);
+    }
+
+    for (const [px, pz] of [[0, -5.0], [0, 0], [0, 5.0], [-4.5, -5.0], [4.5, 0], [4.5, -5.0], [4.5, 5.0]]) {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.15, 6), woodDarkMat);
+      cord.position.set(px, 3.62, pz); scene.add(cord);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.18, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x2b211a, metalness: 0.6, side: THREE.DoubleSide }));
+      shade.position.set(px, 3.06, pz); scene.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffe4aa, emissive: 0xffb347, emissiveIntensity: 2.3 }));
+      bulb.position.set(px, 2.98, pz); scene.add(bulb);
+    }
+
+    const cabinMainLight = new THREE.PointLight(0xffbe73, 5.5, 28, 1.35);
+    cabinMainLight.position.set(0, 3.1, 0);
+    cabinMainLight.castShadow = true;
+    scene.add(cabinMainLight);
+
+    // --- Cabin Rug, Fireplace & Hearth Lounge ---
+    const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.025, 6.2), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 }));
+    rugMesh.position.set(-2.2, 0.04, 0); rugMesh.receiveShadow = true; scene.add(rugMesh);
+
+    const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.88 });
+    const hearthMat = new THREE.MeshStandardMaterial({ color: 0x3a373a, roughness: 0.8 });
+    const fpGroup = new THREE.Group();
+    const hearth = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 3.6), hearthMat); hearth.position.set(-9.15, 0.09, 0); fpGroup.add(hearth);
+    const fpLeft = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.9, 0.72), brickMat); fpLeft.position.set(-9.4, 1.1, -1.25); fpGroup.add(fpLeft);
+    const fpRight = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.9, 0.72), brickMat); fpRight.position.set(-9.4, 1.1, 1.25); fpGroup.add(fpRight);
+    const fpBack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.9, 1.8), brickMat); fpBack.position.set(-9.75, 1.1, 0); fpGroup.add(fpBack);
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.1, 2.4), brickMat); chimney.position.set(-9.45, 3.5, 0); fpGroup.add(chimney);
+    const mantle = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.14, 3.5), woodDarkMat); mantle.position.set(-9.3, 2.08, 0); fpGroup.add(mantle);
+    for (const mz of [-1.1, -0.85, 0.9, 1.15]) {
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xf4e8d1 }));
+      candle.position.set(-9.15, 2.25, mz); fpGroup.add(candle);
+      const cf = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+      cf.position.set(-9.15, 2.38, mz); fpGroup.add(cf);
+    }
+    const emberBed = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.09, 1.4), new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0xff5a1f, emissiveIntensity: 1.9 }));
+    emberBed.position.set(-9.34, 0.2, 0); fpGroup.add(emberBed);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff9429, transparent: true, opacity: 0.88 });
+    const flames = [];
+    for (let i = 0; i < 7; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11 + (i % 2) * 0.04, 0.45 + (i % 3) * 0.1, 8), flameMat);
+      cone.position.set(-9.3 + (Math.random() - 0.5) * 0.16, 0.48, (i - 3) * 0.18);
+      fpGroup.add(cone);
+      flames.push({ mesh: cone, baseY: 0.48, phase: i * 1.3 });
+    }
+    const fireLight = new THREE.PointLight(0xff7722, 5.8, 18, 1.5);
+    fireLight.position.set(-8.8, 0.85, 0);
+    fpGroup.add(fireLight);
+    scene.add(fpGroup);
+    addZoneCollider('cabin', -9.95, -8.35, -1.85, 1.85);
+
+    const cushionMat = new THREE.MeshStandardMaterial({ color: 0x8b3e33, roughness: 0.88 });
+    function buildArmchair(cx, cz, rotY) {
+      const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rotY;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.9), cushionMat); s.position.y = 0.28; g.add(s);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.7, 0.22), cushionMat); b.position.set(0, 0.64, -0.36); g.add(b);
+      for (const sx of [-0.42, 0.42]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.88), cushionMat); arm.position.set(sx, 0.5, 0); g.add(arm);
+      }
+      scene.add(g);
+      addZoneCollider('cabin', cx - 0.52, cx + 0.52, cz - 0.52, cz + 0.52);
+    }
+    buildArmchair(-4.7, 2.5, -2.2);
+    buildArmchair(-4.7, -2.5, -0.95);
+
+    // Plush Hearth Sofa facing Fireplace (at x = -3.2, z = 0)
+    const sofaGroup = new THREE.Group();
+    sofaGroup.position.set(-3.1, 0, 0);
+    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 2.35), new THREE.MeshStandardMaterial({ color: 0x3f5e53, roughness: 0.88 }));
+    sofaSeat.position.y = 0.28; sofaGroup.add(sofaSeat);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 2.35), new THREE.MeshStandardMaterial({ color: 0x355046, roughness: 0.88 }));
+    sofaBack.position.set(0.36, 0.64, 0); sofaGroup.add(sofaBack);
+    for (const sz of [-1.1, 1.1]) {
+      const sArm = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.18), new THREE.MeshStandardMaterial({ color: 0x355046, roughness: 0.88 }));
+      sArm.position.set(0, 0.5, sz); sofaGroup.add(sArm);
+    }
+    scene.add(sofaGroup);
+    addZoneCollider('cabin', -3.6, -2.6, -1.25, 1.25);
+
+    const coffeeTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.5), woodWallMat);
+    coffeeTop.position.set(-5.8, 0.45, 0); scene.add(coffeeTop);
+    for (const lx of [-6.25, -5.35]) for (const lz of [-0.62, 0.62]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.44, 8), woodDarkMat);
+      leg.position.set(lx, 0.22, lz); scene.add(leg);
+    }
+    addZoneCollider('cabin', -6.38, -5.22, -0.78, 0.78);
+
+    // --- Extra Cabin Furniture so the 20x20 Lodge Feels Lush & Lived-In ---
+    // 1. Grand Dining / Group Study Table (South-East quadrant: x=5.2, z=5.4)
+    const diningGroup = new THREE.Group();
+    diningGroup.position.set(5.2, 0, 5.4);
+    const dTop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.09, 1.5), woodWallMat);
+    dTop.position.y = 0.78; diningGroup.add(dTop);
+    for (const lx of [-1.35, 1.35]) for (const lz of [-0.58, 0.58]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.76, 8), woodDarkMat);
+      leg.position.set(lx, 0.38, lz); diningGroup.add(leg);
+    }
+    // Centerpiece lantern + dining chairs
+    const centerLantern = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffa733, emissiveIntensity: 1.5 }));
+    centerLantern.position.set(0, 0.96, 0); diningGroup.add(centerLantern);
+    for (const cx of [-0.8, 0.8]) {
+      for (const cz of [-1.05, 1.05]) {
+        const dcSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.48), woodTrimMat);
+        dcSeat.position.set(cx, 0.46, cz); diningGroup.add(dcSeat);
+        const dcBack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.5, 0.06), woodTrimMat);
+        dcBack.position.set(cx, 0.72, cz + Math.sign(cz) * 0.21); diningGroup.add(dcBack);
+      }
+    }
+    scene.add(diningGroup);
+    addZoneCollider('cabin', 3.55, 6.85, 4.1, 6.7);
+
+    // 2. Sideboard Credenza & Framed Art (South-West: x=-5.5, z=8.8)
+    const credenza = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.95, 0.65), woodDarkMat);
+    credenza.position.set(-5.5, 0.475, 9.35); scene.add(credenza);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), new THREE.MeshStandardMaterial({ color: 0x3b7a9e, roughness: 0.4 }));
+    globe.position.set(-6.2, 1.15, 9.35); scene.add(globe);
+    const tableLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.22, 14), new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: 0xffaa38, emissiveIntensity: 1.4 }));
+    tableLampShade.position.set(-4.6, 1.25, 9.35); scene.add(tableLampShade);
+    addZoneCollider('cabin', -7.05, -3.95, 8.95, 9.75);
+
+    // 3. Cozy Potted Indoor Trees in Corners + Grandfather Clock (North-East: x=8.7, z=-8.6)
+    function addPottedPlant(px, pz, scale = 1) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * scale, 0.22 * scale, 0.42 * scale, 12), new THREE.MeshStandardMaterial({ color: 0x9c5538, roughness: 0.8 }));
+      pot.position.set(px, 0.21 * scale, pz); scene.add(pot);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * scale, 0.07 * scale, 0.9 * scale, 8), woodDarkMat);
+      trunk.position.set(px, 0.75 * scale, pz); scene.add(trunk);
+      const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48 * scale, 1), new THREE.MeshStandardMaterial({ color: 0x2d6b45, roughness: 0.85 }));
+      leaves.position.set(px, 1.35 * scale, pz); scene.add(leaves);
+      addZoneCollider('cabin', px - 0.35 * scale, px + 0.35 * scale, pz - 0.35 * scale, pz + 0.35 * scale);
+    }
+    addPottedPlant(8.8, 8.8, 1.15);
+    addPottedPlant(-8.8, 8.8, 1.15);
+    addPottedPlant(8.8, -8.8, 1.1);
+
+    // Grandfather Clock near North-East wall (x=6.8, z=-9.3)
+    const clockBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.35, 0.45), woodDarkMat);
+    clockBody.position.set(7.4, 1.175, -9.4); scene.add(clockBody);
+    const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.18, 20), new THREE.MeshStandardMaterial({ color: 0xf6ebd2, emissive: 0xffdda1, emissiveIntensity: 0.3 }));
+    clockFace.position.set(7.4, 1.92, -9.16); scene.add(clockFace);
+    addZoneCollider('cabin', 7.05, 7.75, -9.68, -9.12);
+
+    // 4. Extra Side Table + Book Stacks + Ottoman near Bookshelf (x=7.2, z=-1.5)
+    const ottoman = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.38, 16), new THREE.MeshStandardMaterial({ color: 0x7c4832, roughness: 0.9 }));
+    ottoman.position.set(7.2, 0.19, 0.6); scene.add(ottoman);
+    addZoneCollider('cabin', 6.7, 7.7, 0.1, 1.1);
+
+    // 5. Porch Patio Chairs & Side Table (South Porch: x=-6.0, z=11.8)
+    for (const px of [-6.5, -4.7]) {
+      const pChair = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.7), woodWallMat);
+      pChair.position.set(px, 0.225, 11.8); scene.add(pChair);
+      const pBack = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 0.12), woodWallMat);
+      pBack.position.set(px, 0.65, 11.48); scene.add(pBack);
+      addZoneCollider('cabin', px - 0.4, px + 0.4, 11.4, 12.2);
+    }
+
+    // --- Helper to Build Sittable Desk (Reused for Cabin + All 4 Islands!) ---
+    function createStudyDesk(zoneId, worldPos, rotY = 0, deskTint = 0x623e24) {
+      const g = new THREE.Group();
+      g.position.copy(worldPos);
+      g.rotation.y = rotY;
+
+      const topMat = new THREE.MeshStandardMaterial({ color: deskTint, roughness: 0.75 });
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.09, 1.1), topMat);
+      top.position.set(0, 0.78, 0); g.add(top);
+
+      for (const dx of [-1.0, 1.0]) {
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.74, 0.94), woodDarkMat);
+        ped.position.set(dx, 0.37, 0); g.add(ped);
+      }
+
+      const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.56), new THREE.MeshStandardMaterial({ color: 0x35584c, roughness: 0.85 }));
+      cSeat.position.set(0, 0.48, 0.92); g.add(cSeat);
+      const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.58, 0.08), new THREE.MeshStandardMaterial({ color: 0x35584c, roughness: 0.85 }));
+      cBack.position.set(0, 0.78, 1.18); g.add(cBack);
+      for (const lx of [-0.24, 0.24]) for (const lz of [0.68, 1.16]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.48, 8), woodDarkMat);
+        leg.position.set(lx, 0.24, lz); g.add(leg);
+      }
+
+      const openBook = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.03, 0.36), new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.7 }));
+      openBook.position.set(-0.05, 0.84, 0.06); g.add(openBook);
+
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.12, 14), new THREE.MeshStandardMaterial({ color: 0xd97d4a, roughness: 0.35 }));
+      mug.position.set(0.46, 0.88, 0.18); g.add(mug);
+
+      // Desk Lamp
+      const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.045, 14), brassMat);
+      lBase.position.set(-0.88, 0.85, -0.22); g.add(lBase);
+      const lStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.46, 8), brassMat);
+      lStem.position.set(-0.88, 1.08, -0.22); g.add(lStem);
+      const shadeMat = new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: 0xffaa38, emissiveIntensity: 1.7, side: THREE.DoubleSide });
+      const lShade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.18, 16, 1, true), shadeMat);
+      lShade.position.set(-0.78, 1.31, -0.16); lShade.rotation.z = -0.35; g.add(lShade);
+
+      // Optional local point light only on Cabin desk to keep shader light budget clean
+      let localLight = null;
+      if (zoneId === 'cabin') {
+        localLight = new THREE.PointLight(0xffbd59, 3.4, 9, 1.5);
+        localLight.position.set(-0.78, 1.22, -0.14);
+        g.add(localLight);
+      }
+
+      let lampOn = true;
+      const lampHit = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+      lampHit.position.set(-0.82, 1.22, -0.18);
+      lampHit.userData = {
+        type: 'lamp',
+        label: 'Desk Lamp — Toggle Warm Light',
+        onInteract: () => {
+          lampOn = !lampOn;
+          if (localLight) localLight.intensity = lampOn ? 3.4 : 0;
+          shadeMat.emissiveIntensity = lampOn ? 1.7 : 0.05;
+          playChime('xp');
+        }
+      };
+      g.add(lampHit);
+      interactiveMeshes.push(lampHit);
+
+      // Sittable Hitbox
+      const sitHit = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.0, 1.35), new THREE.MeshBasicMaterial({ visible: false }));
+      sitHit.position.set(0.28, 0.52, 0.52);
+
+      // Compute world seat & stand positions respecting rotY
+      const seatOffset = new THREE.Vector3(0, 1.32, 0.92).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      const standOffset = new THREE.Vector3(0, 1.7, 2.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+
+      sitHit.userData = {
+        type: 'desk',
+        zoneId,
+        label: `${ZONES[zoneId].name} Desk — Sit & Read / Create`,
+        onInteract: () => sitAtDesk(zoneId, worldPos.clone().add(seatOffset), worldPos.clone().add(standOffset), rotY)
+      };
+      g.add(sitHit);
+      interactiveMeshes.push(sitHit);
+
+      scene.add(g);
+      // Simple bounding collider around desk + chair
+      const halfX = Math.abs(Math.cos(rotY)) * 1.45 + Math.abs(Math.sin(rotY)) * 0.95;
+      const halfZ = Math.abs(Math.sin(rotY)) * 1.45 + Math.abs(Math.cos(rotY)) * 0.95;
+      addZoneCollider(zoneId, worldPos.x - halfX, worldPos.x + halfX, worldPos.z - halfZ, worldPos.z + halfZ);
+      return g;
+    }
+
+    // Cabin Corner Study Desk
+    createStudyDesk('cabin', new THREE.Vector3(-7.4, 0, -8.25), 0);
+
+    // =========================================================================
+    // 8. BOOKSHELVES (MAIN CABIN + 4 ISLAND 20-BOOK SHELVES)
+    // =========================================================================
+    const bookMeshes = [];
+    const shelfContainers = {};
+
+    // Build Main Cabin Tall Bookshelf (East Wall: x = 9.45, z = 0)
+    (function buildMainBookshelf() {
+      const shelfGroup = new THREE.Group();
+      shelfGroup.position.set(9.45, 0, 0);
+      const W = 6.4, H = 2.95, D = 0.62;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.06, H, W), woodDarkMat); back.position.set(0.28, H / 2, 0); shelfGroup.add(back);
+      for (const sz of [-W / 2 + 0.06, W / 2 - 0.06]) {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(D, H, 0.12), woodDarkMat); side.position.set(0, H / 2, sz); shelfGroup.add(side);
+      }
+      const mid = new THREE.Mesh(new THREE.BoxGeometry(D - 0.04, H - 0.1, 0.09), woodDarkMat); mid.position.set(0, H / 2, 0); shelfGroup.add(mid);
+      for (const sy of [0.46, 1.08, 1.7, 2.32, 2.92]) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(D, 0.055, W), woodWallMat); plank.position.set(0, sy, 0); shelfGroup.add(plank);
+      }
+      for (const bz of [-1.8, 1.8]) {
+        const fixture = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.2), brassMat); fixture.position.set(-0.45, 3.02, bz); shelfGroup.add(fixture);
+        const shelfLight = new THREE.PointLight(0xffd68a, 4.4, 9.5, 1.35); shelfLight.position.set(-1.15, 2.35, bz); shelfGroup.add(shelfLight);
+      }
+      const booksGrp = new THREE.Group();
+      shelfGroup.add(booksGrp);
+      shelfContainers.cabin = booksGrp;
+      scene.add(shelfGroup);
+      addZoneCollider('cabin', 9.05, 9.95, -3.3, 3.3);
+    })();
+
+    // Build Smaller 20-Book Shelf for Each Island
+    function createIslandBookshelf(zoneId, worldPos, rotY = 0) {
+      const shelfGroup = new THREE.Group();
+      shelfGroup.position.copy(worldPos);
+      shelfGroup.rotation.y = rotY;
+      const W = 2.6, H = 1.95, D = 0.56;
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.06, H, W), woodDarkMat); back.position.set(0.24, H / 2, 0); shelfGroup.add(back);
+      for (const sz of [-W / 2 + 0.05, W / 2 - 0.05]) {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(D, H, 0.1), woodDarkMat); side.position.set(0, H / 2, sz); shelfGroup.add(side);
+      }
+      for (const sy of [0.38, 1.08, 1.9]) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(D, 0.05, W), woodWallMat); plank.position.set(0, sy, 0); shelfGroup.add(plank);
+      }
+      // Glowing warm top strip so island books pop in the void
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, W - 0.3), new THREE.MeshBasicMaterial({ color: 0xffe2a0 }));
+      strip.position.set(-0.22, 1.96, 0); shelfGroup.add(strip);
+
+      const booksGrp = new THREE.Group();
+      shelfGroup.add(booksGrp);
+      shelfContainers[zoneId] = booksGrp;
+      scene.add(shelfGroup);
+
+      const halfX = Math.abs(Math.cos(rotY)) * 0.4 + Math.abs(Math.sin(rotY)) * 1.4;
+      const halfZ = Math.abs(Math.sin(rotY)) * 0.4 + Math.abs(Math.cos(rotY)) * 1.4;
+      addZoneCollider(zoneId, worldPos.x - halfX, worldPos.x + halfX, worldPos.z - halfZ, worldPos.z + halfZ);
+    }
+
+    function createBookSpineTexture(title, bgColor, isKahoot) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 128, 512);
+
+      // Gold foil bands (Kahoot MC Quizzes get bright double-gold + badge!)
+      ctx.fillStyle = isKahoot ? '#ffd84d' : '#f2cf78';
+      ctx.fillRect(10, 28, 108, isKahoot ? 18 : 12);
+      ctx.fillRect(10, 52, 108, 5);
+      ctx.fillRect(10, 456, 108, 5);
+      ctx.fillRect(10, 468, 108, isKahoot ? 18 : 12);
+
+      if (isKahoot) {
+        ctx.fillStyle = '#ffd84d';
+        ctx.font = 'bold 26px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('★ MC', 64, 92);
+      }
+
+      ctx.save();
+      ctx.translate(64, 265);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#fff9eb';
+      ctx.font = 'bold 27px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = title.length > 17 ? title.slice(0, 16) + '…' : title;
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBookMesh(deck, xPos, shelfTopY, zPos) {
+      const isKahoot = deck.kind === 'kahoot';
+      const bookHeight = 0.36 + (deck.title.length % 4) * 0.015;
+      const bookThick = 0.095;
+      const bookDepth = 0.3;
+      const color = deck.color || '#35588a';
+
+      const spineMat = new THREE.MeshStandardMaterial({
+        map: createBookSpineTexture(deck.title, color, isKahoot),
+        roughness: 0.42,
+        emissive: new THREE.Color(color),
+        emissiveIntensity: 0.22
+      });
+      const coverMat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+      const pagesMat = new THREE.MeshStandardMaterial({ color: 0xf4ebd8, roughness: 0.85 });
+
+      const book = new THREE.Mesh(
+        new THREE.BoxGeometry(bookDepth, bookHeight, bookThick),
+        [pagesMat, spineMat, pagesMat, pagesMat, coverMat, coverMat]
+      );
+      book.position.set(xPos, shelfTopY + bookHeight / 2, zPos);
+      book.userData = {
+        type: 'book',
+        deckId: deck.id,
+        baseX: xPos,
+        label: isKahoot
+          ? `MC Quiz: ${deck.title} (${(deck.questions || []).length} Qs)`
+          : `Flashcards: ${deck.title} (${(deck.cards || []).length} cards)`,
+        onInteract: () => (isKahoot ? openKahootModal(deck.id) : openQuizModal(deck.id))
+      };
+      return book;
+    }
+
+    function rebuildBooks() {
+      for (const bm of bookMeshes) {
+        const idx = interactiveMeshes.indexOf(bm);
+        if (idx !== -1) interactiveMeshes.splice(idx, 1);
+      }
+      bookMeshes.length = 0;
+      for (const grp of Object.values(shelfContainers)) {
+        while (grp.children.length > 0) grp.remove(grp.children[0]);
+      }
+
+      // 1. Main Cabin Bookshelf holds ALL books (cabin + every island!)
+      const mainShelves = [1.7, 1.08, 2.32, 0.46];
+      appState.decks.forEach((deck, index) => {
+        const shelfIdx = Math.floor(index / 36) % mainShelves.length;
+        const slot = index % 36;
+        let zPos = -2.85 + slot * 0.145;
+        if (zPos > -0.15 && zPos < 0.15) zPos += 0.28;
+        else if (zPos >= 0.15) zPos += 0.18;
+        const bm = createBookMesh(deck, -0.05, mainShelves[shelfIdx] + 0.028, zPos);
+        shelfContainers.cabin.add(bm);
+        bookMeshes.push(bm);
+        interactiveMeshes.push(bm);
+      });
+
+      // 2. Each Island Bookshelf ONLY holds books made on THAT island (max 20)
+      for (const zoneId of ['forest', 'playground', 'beach', 'office']) {
+        const grp = shelfContainers[zoneId];
+        if (!grp) continue;
+        const zoneDecks = appState.decks.filter((d) => d.originZone === zoneId).slice(0, 20);
+        const islandShelves = [1.08, 0.38]; // 10 books per shelf = 20 capacity
+        zoneDecks.forEach((deck, index) => {
+          const shelfIdx = Math.floor(index / 10);
+          const slot = index % 10;
+          const zPos = -0.98 + slot * 0.21;
+          const bm = createBookMesh(deck, -0.04, islandShelves[shelfIdx] + 0.026, zPos);
+          grp.add(bm);
+          bookMeshes.push(bm);
+          interactiveMeshes.push(bm);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. FOUR DISTANT STUDY ISLANDS (Each 30m x 30m = 1.5x Cabin + Dock + Desk + 20-Book Shelf)
+    // =========================================================================
+    function addIslandLandingDock(zoneId, dockPos, rotY, accentColor = 0x4deeea) {
+      const g = new THREE.Group();
+      g.position.copy(dockPos);
+      g.rotation.y = rotY;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.28, 7.2), porchFloorMat);
+      deck.position.set(0, -0.14, 0); g.add(deck);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.25, 32), new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.55 }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.02, 0); g.add(ring);
+      // Side bollards
+      for (const bx of [-3.1, 3.1]) for (const bz of [-2.8, 2.8]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.85, 8), woodDarkMat);
+        post.position.set(bx, 0.42, bz); g.add(post);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: accentColor }));
+        cap.position.set(bx, 0.9, bz); g.add(cap);
+      }
+      scene.add(g);
+    }
+
+    function addIslandPerimeterRails(xMin, xMax, zMin, zMax, gapSide, colorHex = 0x5c3a22) {
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.8 });
+      const addBar = (x, z, w, d) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.85, d), mat);
+        m.position.set(x, 0.425, z); scene.add(m);
+      };
+      const midX = (xMin + xMax) / 2, midZ = (zMin + zMax) / 2, W = xMax - xMin, D = zMax - zMin;
+      if (gapSide !== 'N') addBar(midX, zMin, W, 0.18);
+      else { addBar(xMin + (W / 2 - 3) / 2, zMin, W / 2 - 3, 0.18); addBar(xMax - (W / 2 - 3) / 2, zMin, W / 2 - 3, 0.18); }
+      if (gapSide !== 'S') addBar(midX, zMax, W, 0.18);
+      else { addBar(xMin + (W / 2 - 3) / 2, zMax, W / 2 - 3, 0.18); addBar(xMax - (W / 2 - 3) / 2, zMax, W / 2 - 3, 0.18); }
+      if (gapSide !== 'W') addBar(xMin, midZ, 0.18, D);
+      else { addBar(xMin, zMin + (D / 2 - 3) / 2, 0.18, D / 2 - 3); addBar(xMin, zMax - (D / 2 - 3) / 2, 0.18, D / 2 - 3); }
+      if (gapSide !== 'E') addBar(xMax, midZ, 0.18, D);
+      else { addBar(xMax, zMin + (D / 2 - 3) / 2, 0.18, D / 2 - 3); addBar(xMax, zMax - (D / 2 - 3) / 2, 0.18, D / 2 - 3); }
+    }
+
+    // --- ISLAND 1: Forest & Waterfall Landscape (-84, 0, -98) ---
+    const waterfallStreams = [];
+    (function buildForestIsland() {
+      const cx = -84, cz = -98;
+      const ground = new THREE.Mesh(new THREE.BoxGeometry(30, 1.2, 30), new THREE.MeshStandardMaterial({ color: 0x2c5c34, roughness: 0.92 }));
+      ground.position.set(cx, -0.6, cz); ground.receiveShadow = true; scene.add(ground);
+
+      addIslandLandingDock('forest', ZONES.forest.dockPos, Math.PI, 0x7fd88f);
+      addIslandPerimeterRails(cx - 14.9, cx + 14.9, cz - 14.9, cz + 14.9, 'S', 0x4b3320);
+
+      // Rocky Cliff & Animated Waterfall (North-West of Forest Island)
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x5c5b5e, roughness: 0.9 });
+      for (const [rx, ry, rz, sx, sy, sz] of [
+        [cx - 9, 3.2, cz - 10, 7, 6.4, 5],
+        [cx - 12, 2.0, cz - 7, 4, 4.0, 5],
+        [cx - 5.5, 2.2, cz - 11.5, 4, 4.4, 4]
+      ]) {
+        const rock = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), rockMat);
+        rock.position.set(rx, ry, rz); scene.add(rock);
+      }
+      addZoneCollider('forest', cx - 14.5, cx - 3.5, cz - 14.5, cz - 5.0);
+
+      // Pond at waterfall base
+      const pond = new THREE.Mesh(new THREE.CircleGeometry(4.6, 28), new THREE.MeshStandardMaterial({ color: 0x2aa8b8, emissive: 0x114d5c, emissiveIntensity: 0.45, roughness: 0.15 }));
+      pond.rotation.x = -Math.PI / 2; pond.position.set(cx - 7.5, 0.03, cz - 4.8); scene.add(pond);
+
+      // Animated Waterfall Streams
+      for (let i = 0; i < 6; i++) {
+        const wf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.25), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x8beeff : 0xd6fbff, transparent: true, opacity: 0.72 }));
+        wf.position.set(cx - 8.2, 0.8 + i * 0.9, cz - 7.4);
+        scene.add(wf);
+        waterfallStreams.push({ mesh: wf, baseZ: cz - 7.4, phase: i * 0.45 });
+      }
+
+      // Pine Trees & Glowing Mushrooms
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x1e5c31, roughness: 0.85 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x2c7840, roughness: 0.85 });
+      for (const [tx, tz, h] of [
+        [cx + 8, cz - 9, 4.5], [cx + 11, cz - 4, 5.2], [cx + 10, cz + 7, 4.8], [cx + 5, cz + 11, 4.0],
+        [cx - 11, cz + 4, 4.6], [cx - 9, cz + 10, 5.0], [cx + 11.5, cz + 1.5, 4.3], [cx - 4, cz + 11, 4.1]
+      ]) {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, h * 0.45, 8), woodDarkMat);
+        trunk.position.set(tx, h * 0.22, tz); scene.add(trunk);
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.4, h * 0.5, 8), leafMat1); c1.position.set(tx, h * 0.55, tz); scene.add(c1);
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.0, h * 0.45, 8), leafMat2); c2.position.set(tx, h * 0.85, tz); scene.add(c2);
+        addZoneCollider('forest', tx - 0.4, tx + 0.4, tz - 0.4, tz + 0.4);
+      }
+
+      // Center Study Desk + 20-Book Shelf
+      createStudyDesk('forest', new THREE.Vector3(cx, 0, cz), 0, 0x5c4228);
+      createIslandBookshelf('forest', new THREE.Vector3(cx + 3.4, 0, cz), 0);
+
+      const fLight = new THREE.PointLight(0x88f7b8, 3.8, 36, 1.3);
+      fLight.position.set(cx, 6.5, cz); scene.add(fLight);
+    })();
+
+    // --- ISLAND 2: Giant Children's Playground (84, 0, -98) ---
+    let playgroundSwingPivot = null, playgroundSeesaw = null, playgroundCarousel = null;
+    (function buildPlaygroundIsland() {
+      const cx = 84, cz = -98;
+      const ground = new THREE.Mesh(new THREE.BoxGeometry(30, 1.2, 30), new THREE.MeshStandardMaterial({ color: 0x4ca64c, roughness: 0.88 }));
+      ground.position.set(cx, -0.6, cz); ground.receiveShadow = true; scene.add(ground);
+
+      // Colorful Rubber Safety Mat Pad in Center
+      const playMat = new THREE.Mesh(new THREE.BoxGeometry(18, 0.04, 18), new THREE.MeshStandardMaterial({ color: 0x3b6ca8, roughness: 0.75 }));
+      playMat.position.set(cx, 0.02, cz); scene.add(playMat);
+
+      addIslandLandingDock('playground', ZONES.playground.dockPos, Math.PI, 0xff8a80);
+      addIslandPerimeterRails(cx - 14.9, cx + 14.9, cz - 14.9, cz + 14.9, 'S', 0xd94e4e);
+
+      // 1. Giant Swing Set (North-West of Playground)
+      const metalYellow = new THREE.MeshStandardMaterial({ color: 0xf5c542, roughness: 0.4, metalness: 0.3 });
+      const metalRed = new THREE.MeshStandardMaterial({ color: 0xd94343, roughness: 0.45 });
+      const metalBlue = new THREE.MeshStandardMaterial({ color: 0x3c78d8, roughness: 0.45 });
+      for (const sx of [cx - 10.5, cx - 5.5]) {
+        const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.2, 8), metalYellow); l1.position.set(sx, 2.5, cz - 8.5); l1.rotation.x = 0.22; scene.add(l1);
+        const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.2, 8), metalYellow); l2.position.set(sx, 2.5, cz - 6.3); l2.rotation.x = -0.22; scene.add(l2);
+      }
+      const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 5.6, 10), metalRed);
+      topBar.rotation.z = Math.PI / 2; topBar.position.set(cx - 8, 4.9, cz - 7.4); scene.add(topBar);
+      playgroundSwingPivot = new THREE.Group();
+      playgroundSwingPivot.position.set(cx - 8, 4.9, cz - 7.4);
+      for (const ox of [-1.2, 1.2]) {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.6, 6), woodDarkMat); rope.position.set(ox, -1.8, 0); playgroundSwingPivot.add(rope);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.1, 0.45), metalBlue); seat.position.set(ox, -3.6, 0); playgroundSwingPivot.add(seat);
+      }
+      scene.add(playgroundSwingPivot);
+      addZoneCollider('playground', cx - 11.0, cx - 5.0, cz - 9.2, cz - 5.6);
+
+      // 2. Giant Slide Tower (North-East)
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.6, 3.2), metalBlue);
+      tower.position.set(cx + 8.5, 2.3, cz - 8.5); scene.add(tower);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.8, 4), metalRed);
+      roof.position.set(cx + 8.5, 5.5, cz - 8.5); roof.rotation.y = Math.PI / 4; scene.add(roof);
+      const slideChute = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 6.2), metalYellow);
+      slideChute.position.set(cx + 8.5, 2.2, cz - 4.4); slideChute.rotation.x = 0.68; scene.add(slideChute);
+      addZoneCollider('playground', cx + 6.7, cx + 10.3, cz - 10.3, cz - 1.5);
+
+      // 3. Giant Seesaw (South-West)
+      const fulcrum = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.0, 4), metalRed);
+      fulcrum.position.set(cx - 8.5, 0.5, cz + 7.5); scene.add(fulcrum);
+      playgroundSeesaw = new THREE.Group();
+      playgroundSeesaw.position.set(cx - 8.5, 1.05, cz + 7.5);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.18, 0.65), metalYellow); playgroundSeesaw.add(plank);
+      for (const px of [-2.7, 2.7]) {
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.55), metalBlue); handle.position.set(px, 0.35, 0); playgroundSeesaw.add(handle);
+      }
+      scene.add(playgroundSeesaw);
+      addZoneCollider('playground', cx - 11.7, cx - 5.3, cz + 6.9, cz + 8.1);
+
+      // 4. Spinning Merry-Go-Round & Giant Sandbox (South-East)
+      playgroundCarousel = new THREE.Group();
+      playgroundCarousel.position.set(cx + 8.5, 0.15, cz + 7.5);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.18, 20), metalRed); playgroundCarousel.add(disc);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6), metalYellow);
+        bar.position.set(Math.cos(a) * 1.9, 0.65, Math.sin(a) * 1.9); playgroundCarousel.add(bar);
+      }
+      scene.add(playgroundCarousel);
+      addZoneCollider('playground', cx + 5.8, cx + 11.2, cz + 4.8, cz + 10.2);
+
+      // Center Study Desk + 20-Book Shelf
+      createStudyDesk('playground', new THREE.Vector3(cx, 0, cz), 0, 0x70492b);
+      createIslandBookshelf('playground', new THREE.Vector3(cx + 3.4, 0, cz), 0);
+
+      const pLight = new THREE.PointLight(0xffd28a, 4.0, 38, 1.25);
+      pLight.position.set(cx, 7.0, cz); scene.add(pLight);
+    })();
+
+    // --- ISLAND 3: Beach Island (116, 0, -18) ---
+    (function buildBeachIsland() {
+      const cx = 116, cz = -18;
+      // Glowing turquoise ocean lagoon around beach
+      const water = new THREE.Mesh(new THREE.BoxGeometry(36, 0.3, 36), new THREE.MeshStandardMaterial({ color: 0x1ea8b8, emissive: 0x0d5c66, emissiveIntensity: 0.4, roughness: 0.2 }));
+      water.position.set(cx, -0.45, cz); scene.add(water);
+      // Warm Golden Sand Island (30x30)
+      const sand = new THREE.Mesh(new THREE.BoxGeometry(30, 0.9, 30), new THREE.MeshStandardMaterial({ color: 0xe6c88a, roughness: 0.92 }));
+      sand.position.set(cx, -0.45, cz); sand.receiveShadow = true; scene.add(sand);
+
+      addIslandLandingDock('beach', ZONES.beach.dockPos, Math.PI / 2, 0x5ce1e6);
+      addIslandPerimeterRails(cx - 14.9, cx + 14.9, cz - 14.9, cz + 14.9, 'W', 0x9c764c);
+
+      // Palm Trees
+      const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x38853a, roughness: 0.8 });
+      for (const [px, pz] of [[cx + 9, cz - 9], [cx + 10, cz + 9], [cx - 8, cz - 10], [cx - 8, cz + 10]]) {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 4.4, 8), new THREE.MeshStandardMaterial({ color: 0x7a5638, roughness: 0.9 }));
+        trunk.position.set(px, 2.2, pz); trunk.rotation.z = 0.08; scene.add(trunk);
+        for (let i = 0; i < 6; i++) {
+          const frond = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.55), palmLeafMat);
+          const a = (i / 6) * Math.PI * 2;
+          frond.position.set(px + Math.cos(a) * 1.0, 4.35, pz + Math.sin(a) * 1.0);
+          frond.rotation.y = -a; frond.rotation.z = -0.25; scene.add(frond);
+        }
+        addZoneCollider('beach', px - 0.35, px + 0.35, pz - 0.35, pz + 0.35);
+      }
+
+      // Beach Umbrellas & Lounge Chairs
+      for (const [ux, uz, col] of [[cx + 7.5, cz - 4.5, 0xe05555], [cx + 7.5, cz + 4.5, 0x3e92cc]]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), woodTrimMat);
+        pole.position.set(ux, 1.3, uz); scene.add(pole);
+        const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.85, 0.7, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.7, side: THREE.DoubleSide }));
+        canopy.position.set(ux, 2.55, uz); scene.add(canopy);
+        const lounger = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 2.0), new THREE.MeshStandardMaterial({ color: 0xf2ede2 }));
+        lounger.position.set(ux - 1.3, 0.18, uz); scene.add(lounger);
+        addZoneCollider('beach', ux - 1.8, ux + 0.5, uz - 1.0, uz + 1.0);
+      }
+
+      // Beach Bonfire
+      const fireRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.14, 8, 16), new THREE.MeshStandardMaterial({ color: 0x6b6765 }));
+      fireRing.rotation.x = Math.PI / 2; fireRing.position.set(cx - 5.5, 0.08, cz + 6.0); scene.add(fireRing);
+      const bFlame = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 8), new THREE.MeshBasicMaterial({ color: 0xff8c2b }));
+      bFlame.position.set(cx - 5.5, 0.6, cz + 6.0); scene.add(bFlame);
+      addZoneCollider('beach', cx - 6.3, cx - 4.7, cz + 5.2, cz + 6.8);
+
+      // Center Study Desk + 20-Book Shelf
+      createStudyDesk('beach', new THREE.Vector3(cx, 0, cz), -Math.PI / 2, 0x8f6b47);
+      createIslandBookshelf('beach', new THREE.Vector3(cx, 0, cz - 3.6), Math.PI / 2);
+
+      const bLight = new THREE.PointLight(0xffcf87, 4.2, 38, 1.25);
+      bLight.position.set(cx, 6.8, cz); scene.add(bLight);
+    })();
+
+    // --- ISLAND 4: Computer Office Room (-116, 0, -18) ---
+    const serverLeds = [];
+    (function buildOfficeIsland() {
+      const cx = -116, cz = -18;
+      // Sleek Dark Slate Carpet Tile Floor (30x30)
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.6, 30), new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 0.85 }));
+      floor.position.set(cx, -0.3, cz); floor.receiveShadow = true; scene.add(floor);
+
+      // Overhead Modern Studio Canopy Ceiling
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(30, 0.25, 30), new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.7 }));
+      ceiling.position.set(cx, 4.4, cz); scene.add(ceiling);
+      for (const ox of [-8, 0, 8]) for (const oz of [-8, 0, 8]) {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 1.1), new THREE.MeshBasicMaterial({ color: 0xe8f4ff }));
+        panel.position.set(cx + ox, 4.25, cz + oz); scene.add(panel);
+      }
+
+      // Low Glass Perimeter Office Walls (opening on East side for Dock)
+      addIslandLandingDock('office', ZONES.office.dockPos, -Math.PI / 2, 0xb678ff);
+      addIslandPerimeterRails(cx - 14.9, cx + 14.9, cz - 14.9, cz + 14.9, 'E', 0x3b4454);
+
+      // 6 Glowing Computer Workstations
+      const deskMat = new THREE.MeshStandardMaterial({ color: 0xd4d9e2, roughness: 0.5 });
+      const screenGlowMat = new THREE.MeshStandardMaterial({ color: 0x14263b, emissive: 0x3fa7ff, emissiveIntensity: 1.2 });
+      const chairDarkMat = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.7 });
+
+      for (const wx of [cx - 9.5, cx + 9.5]) {
+        for (const wz of [cz - 8.5, cz, cz + 8.5]) {
+          if (wx > cx && Math.abs(wz - cz) < 2) continue; // Keep East entrance clear!
+          const wDesk = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 2.4), deskMat);
+          wDesk.position.set(wx, 0.76, wz); scene.add(wDesk);
+          for (const sz of [-0.55, 0.55]) {
+            const mon = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 0.82), screenGlowMat);
+            mon.position.set(wx + (wx < cx ? -0.25 : 0.25), 1.12, wz + sz); scene.add(mon);
+          }
+          const kb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.65), chairDarkMat);
+          kb.position.set(wx, 0.81, wz); scene.add(kb);
+          const ch = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.5, 0.56), chairDarkMat);
+          ch.position.set(wx + (wx < cx ? 0.85 : -0.85), 0.46, wz); scene.add(ch);
+          addZoneCollider('office', wx - 0.9, wx + 0.9, wz - 1.25, wz + 1.25);
+        }
+      }
+
+      // Server Rack with Blinking LEDs (North-West corner)
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.5, roughness: 0.4 }));
+      rack.position.set(cx - 12.5, 1.4, cz - 12.0); scene.add(rack);
+      for (let i = 0; i < 8; i++) {
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.25), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x4deeea : 0x7fd88f }));
+        led.position.set(cx - 11.88, 0.6 + i * 0.28, cz - 12.0);
+        scene.add(led);
+        serverLeds.push({ mesh: led, phase: i * 0.9 });
+      }
+      addZoneCollider('office', cx - 13.2, cx - 11.8, cz - 12.8, cz - 11.2);
+
+      // Center Executive Study Desk + 20-Book Shelf
+      createStudyDesk('office', new THREE.Vector3(cx, 0, cz), Math.PI / 2, 0x3b4454);
+      createIslandBookshelf('office', new THREE.Vector3(cx, 0, cz - 3.6), Math.PI / 2);
+
+      const oLight = new THREE.PointLight(0xd2e8ff, 4.2, 38, 1.25);
+      oLight.position.set(cx, 3.8, cz); scene.add(oLight);
+    })();
+
+    // Rebuild all books now that Cabin & all 4 Island bookshelves exist!
+    rebuildBooks();
+
+    // =========================================================================
+    // 10. SPACESHIP (PARKED ON FRONT PORCH PIER, 2x WALK SPEED = 11.6 u/s)
+    // =========================================================================
+    const spaceshipGroup = new THREE.Group();
+    let shipParkedZone = 'cabin';
+    spaceshipGroup.position.copy(ZONES.cabin.dockPos);
+    spaceshipGroup.rotation.y = ZONES.cabin.dockRot;
+
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0xebe3d5, roughness: 0.35, metalness: 0.4 });
+    const trimCyanMat = new THREE.MeshStandardMaterial({ color: 0x4deeea, emissive: 0x26b5b8, emissiveIntensity: 1.4 });
+    const canopyMat = new THREE.MeshPhysicalMaterial({ color: 0x8ae8ff, transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.15 });
+
+    // Sleek Cruiser Body (pointing along local -Z)
+    const fuselage = new THREE.Mesh(new THREE.ConeGeometry(0.95, 4.2, 16), hullMat);
+    fuselage.rotation.x = -Math.PI / 2;
+    fuselage.position.set(0, 0.95, 0);
+    spaceshipGroup.add(fuselage);
+
+    const belly = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.48, 2.7), brassMat);
+    belly.position.set(0, 0.72, 0.35);
+    spaceshipGroup.add(belly);
+
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.75, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), canopyMat);
+    canopy.scale.set(0.95, 0.85, 1.5);
+    canopy.position.set(0, 1.12, -0.2);
+    spaceshipGroup.add(canopy);
+
+    // Side Wings & Glowing Ion Thrusters
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 1.4), hullMat);
+      wing.position.set(side * 1.25, 0.75, 0.55);
+      wing.rotation.z = side * -0.15;
+      spaceshipGroup.add(wing);
+
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.5, 12), brassMat);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(side * 1.45, 0.78, 0.75);
+      spaceshipGroup.add(pod);
+
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.26, 14), trimCyanMat);
+      glow.position.set(side * 1.45, 0.78, 1.52);
+      spaceshipGroup.add(glow);
+
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.65, 8), woodDarkMat);
+      strut.position.set(side * 0.85, 0.32, 0.4);
+      spaceshipGroup.add(strut);
+    }
+
+    // Cockpit Dashboard Frame (visible from inside when flying)
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.3), new THREE.MeshStandardMaterial({ color: 0x20242c, emissive: 0x16424d, emissiveIntensity: 0.6 }));
+    dash.position.set(0, 1.15, -0.78);
+    spaceshipGroup.add(dash);
+
+    // Ship Hitbox for Boarding
+    const shipHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 4.4), new THREE.MeshBasicMaterial({ visible: false }));
+    shipHit.position.set(0, 1.0, 0);
+    shipHit.userData = {
+      type: 'ship',
+      label: 'Spaceship — Board & Fly to Study Islands (2× speed)',
+      onInteract: () => boardSpaceship()
+    };
+    spaceshipGroup.add(shipHit);
+    interactiveMeshes.push(shipHit);
+
+    scene.add(spaceshipGroup);
+
+    // --- High Floating Waypoint Beacons over Cabin & All 4 Islands ---
+    function createWaypointSprite(text, colorCss) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 112;
+      const ctx = c.getContext('2d');
+      ctx.font = 'bold 28px Segoe UI, sans-serif';
+      const tw = Math.min(480, ctx.measureText(text).width + 44);
+      const rx = (512 - tw) / 2;
+      ctx.fillStyle = 'rgba(10, 12, 18, 0.78)';
+      ctx.beginPath(); ctx.roundRect(rx, 20, tw, 64, 32); ctx.fill();
+      ctx.strokeStyle = colorCss; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 52);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(11, 2.4, 1);
+      return sp;
+    }
+
+    for (const z of Object.values(ZONES)) {
+      const beacon = createWaypointSprite(`${z.icon} ${z.name}`, z.color);
+      beacon.position.set(z.center.x, 12.5, z.center.z);
+      scene.add(beacon);
+    }
+
+    // =========================================================================
+    // 11. PITCH-BLACK VOID: FIREFLIES, IDEA ORBS & PARTICLE BURSTS
+    // =========================================================================
+    const FIREFLY_COUNT = 520;
+    const fireflyPositions = new Float32Array(FIREFLY_COUNT * 3);
+    const fireflyColors = new Float32Array(FIREFLY_COUNT * 3);
+    const fireflyMeta = [];
+    const palette = [new THREE.Color(0xffbe55), new THREE.Color(0x63f2e8), new THREE.Color(0xc285ff), new THREE.Color(0xffe799)];
+
+    for (let i = 0; i < FIREFLY_COUNT; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 16 + Math.random() * 145;
+      const x = Math.cos(angle) * dist;
+      const z = Math.sin(angle) * dist - 35;
+      const y = -8 + Math.random() * 26;
+      fireflyPositions[i * 3] = x; fireflyPositions[i * 3 + 1] = y; fireflyPositions[i * 3 + 2] = z;
+      const c = palette[i % palette.length];
+      fireflyColors[i * 3] = c.r; fireflyColors[i * 3 + 1] = c.g; fireflyColors[i * 3 + 2] = c.b;
+      fireflyMeta.push({ baseX: x, baseY: y, baseZ: z, speed: 0.3 + Math.random() * 0.6, phase: Math.random() * Math.PI * 2, amp: 0.5 + Math.random() * 1.1 });
+    }
+
+    const fireflyGeo = new THREE.BufferGeometry();
+    fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPositions, 3));
+    fireflyGeo.setAttribute('color', new THREE.BufferAttribute(fireflyColors, 3));
+    const fireflies = new THREE.Points(fireflyGeo, new THREE.PointsMaterial({
+      size: 0.45,
+      map: createGlowSpriteTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.35)'),
+      vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    scene.add(fireflies);
+
+    // Floating Idea Orbs outside the Cabin Porch
+    const ORB_PALETTE = {
+      amber: { hex: 0xffaa33, css: '#ffbd59', glow: 'rgba(255,170,51,0.55)' },
+      cyan: { hex: 0x4deeea, css: '#6af5f2', glow: 'rgba(77,238,234,0.55)' },
+      violet: { hex: 0xb565ff, css: '#cb8fff', glow: 'rgba(181,101,255,0.55)' }
+    };
+
+    const ORB_SLOTS = [
+      [-6.8, 2.1, -15.3], [6.8, 2.25, -15.2], [15.4, 2.1, -1.2], [-15.4, 2.1, -2.5],
+      [-5.5, 2.15, 15.2], [5.5, 2.2, 15.2], [15.4, 2.3, 5.5], [-15.4, 2.2, 5.5],
+      [10.5, 2.4, -15.2], [-11.2, 2.4, -15.2], [15.4, 2.15, -7.2], [-15.4, 2.15, -7.2]
+    ];
+
+    function createOrbLabelSprite(text, colorCss) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      const display = text.length > 28 ? text.slice(0, 27) + '…' : text;
+      ctx.font = 'bold 28px Segoe UI, sans-serif';
+      const tw = Math.min(460, ctx.measureText(display).width + 44);
+      const rx = (512 - tw) / 2;
+      ctx.fillStyle = 'rgba(14, 10, 12, 0.85)';
+      ctx.beginPath(); ctx.roundRect(rx, 24, tw, 64, 32); ctx.fill();
+      ctx.strokeStyle = colorCss; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#fff6e8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(display, 256, 56);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(2.5, 0.62, 1);
+      return sp;
+    }
+
+    const orbEntries = [];
+    const orbsContainer = new THREE.Group();
+    scene.add(orbsContainer);
+
+    function rebuildOrbs() {
+      for (const entry of orbEntries) {
+        const idx = interactiveMeshes.indexOf(entry.hitMesh);
+        if (idx !== -1) interactiveMeshes.splice(idx, 1);
+      }
+      orbEntries.length = 0;
+      while (orbsContainer.children.length > 0) orbsContainer.remove(orbsContainer.children[0]);
+
+      appState.quests.forEach((quest, idx) => {
+        const pal = ORB_PALETTE[quest.color] || ORB_PALETTE.amber;
+        const slot = ORB_SLOTS[idx % ORB_SLOTS.length];
+        const ringBonus = Math.floor(idx / ORB_SLOTS.length) * 1.5;
+        const bx = slot[0] + Math.sign(slot[0]) * ringBonus;
+        const by = slot[1] + (idx % 3) * 0.14;
+        const bz = slot[2] + Math.sign(slot[2]) * ringBonus;
+
+        const group = new THREE.Group();
+        group.position.set(bx, by, bz);
+
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20), new THREE.MeshStandardMaterial({ color: pal.hex, emissive: pal.hex, emissiveIntensity: 2.2 }));
+        group.add(core);
+        const aura = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 16), new THREE.MeshBasicMaterial({ color: pal.hex, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending }));
+        group.add(aura);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: createGlowSpriteTexture('rgba(255,255,255,0.9)', pal.glow), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        halo.scale.set(1.75, 1.75, 1); group.add(halo);
+        const label = createOrbLabelSprite(quest.title, pal.css);
+        label.position.set(0, 0.8, 0); group.add(label);
+
+        const hitMesh = new THREE.Mesh(new THREE.SphereGeometry(0.66, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+        hitMesh.userData = { type: 'orb', questId: quest.id, label: `Idea Orb: ${quest.title} (+100 XP)`, onInteract: () => openQuestModal(quest.id) };
+        group.add(hitMesh);
+
+        orbsContainer.add(group);
+        interactiveMeshes.push(hitMesh);
+        orbEntries.push({ questId: quest.id, group, core, aura, hitMesh, basePos: new THREE.Vector3(bx, by, bz), phase: idx * 1.37, colorHex: pal.hex });
+      });
+    }
+    rebuildOrbs();
+
+    const activeBursts = [];
+    function spawnOrbBurst(worldPos, colorHex) {
+      const count = 90, positions = new Float32Array(count * 3), velocities = [];
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = worldPos.x; positions[i * 3 + 1] = worldPos.y; positions[i * 3 + 2] = worldPos.z;
+        const theta = Math.random() * Math.PI * 2, phi = Math.acos(2 * Math.random() - 1), speed = 2.0 + Math.random() * 4.5;
+        velocities.push(new THREE.Vector3(Math.sin(phi) * Math.cos(theta) * speed, Math.cos(phi) * speed + 0.9, Math.sin(phi) * Math.sin(theta) * speed));
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.3, color: colorHex, map: createGlowSpriteTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.4)'), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+      scene.add(pts);
+      activeBursts.push({ pts, velocities, life: 1.0 });
+    }
+
+    // =========================================================================
+    // 12. SPACESHIP FLIGHT, AUTOPILOT & DOCKING
+    // =========================================================================
+    const WALK_SPEED = 5.8;
+    const SHIP_SPEED = WALK_SPEED * 2; // 11.6 u/s (~10 seconds between Cabin & Islands!)
+    let isFlying = false;
+    let autopilotZone = null;
+
+    const flightHud = document.getElementById('flight-hud');
+    const flightTargetStatus = document.getElementById('flight-target-status');
+    const btnLandShip = document.getElementById('btn-land-ship');
+
+    function boardSpaceship() {
+      if (isFlying) return;
+      isFlying = true;
+      isSeated = false;
+      autopilotZone = null;
+      shipHit.visible = false;
+      spaceshipGroup.position.y = 3.2;
+      flightHud.classList.add('visible');
+      hudZoneEl.textContent = '🚀 Void Flight';
+      hudSpeedEl.textContent = '11.6 u/s (2×)';
+      updateAutopilotButtons();
+      playChime('quest');
+      showToast('🚀 Spaceship launched! Use WASD/Mouse or press 1–5 for Autopilot');
+    }
+
+    function findNearestDock(pos) {
+      let best = null, bestDist = Infinity;
+      for (const z of Object.values(ZONES)) {
+        const d = Math.hypot(pos.x - z.dockPos.x, pos.z - z.dockPos.z);
+        if (d < bestDist) { bestDist = d; best = z; }
+      }
+      return { zone: best, dist: bestDist };
+    }
+
+    function landSpaceship(targetZone) {
+      isFlying = false;
+      autopilotZone = null;
+      shipParkedZone = targetZone.id;
+      currentZone = targetZone.id;
+      spaceshipGroup.position.copy(targetZone.dockPos);
+      spaceshipGroup.rotation.set(0, targetZone.dockRot, 0);
+      shipHit.visible = true;
+      flightHud.classList.remove('visible');
+
+      // Step player out onto the dock safely!
+      const exitOffset = new THREE.Vector3(0, 1.7, 2.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), targetZone.dockRot);
+      const landPos = targetZone.dockPos.clone().add(exitOffset);
+      if (collidesAt(landPos.x, landPos.z, targetZone.id)) {
+        landPos.copy(targetZone.dockPos);
+        landPos.y = 1.7;
+      }
+      camera.position.copy(landPos);
+      playerVelY = 0;
+      isGrounded = true;
+
+      hudZoneEl.textContent = `${targetZone.icon} ${targetZone.name}`;
+      hudSpeedEl.textContent = 'On Foot';
+      updateAutopilotButtons();
+      playChime('xp');
+      showToast(`✨ Landed at ${targetZone.name}!`);
+    }
+
+    function setAutopilot(zoneId) {
+      if (!isFlying) return;
+      autopilotZone = ZONES[zoneId];
+      updateAutopilotButtons();
+    }
+
+    function updateAutopilotButtons() {
+      document.querySelectorAll('.nav-chip[data-dest]').forEach((btn) => {
+        btn.classList.toggle('active', autopilotZone && autopilotZone.id === btn.dataset.dest);
+      });
+    }
+
+    document.querySelectorAll('.nav-chip[data-dest]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setAutopilot(btn.dataset.dest);
+      });
+    });
+
+    btnLandShip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const near = findNearestDock(spaceshipGroup.position);
+      if (near.dist <= 22) landSpaceship(near.zone);
+    });
+
+    // =========================================================================
+    // 13. MODALS: HOMEWORK, KAHOOT MC QUIZ, FLASHCARDS, QUESTS & DESK READER
+    // =========================================================================
+    const modalHomework = document.getElementById('modal-homework');
+    const modalQuiz = document.getElementById('modal-quiz');
+    const modalKahoot = document.getElementById('modal-kahoot');
+    const modalQuest = document.getElementById('modal-quest');
+    const modalDeskReader = document.getElementById('modal-desk-reader');
+    const seatedPill = document.getElementById('seated-pill');
+
+    function isAnyModalOpen() {
+      return (
+        modalHomework.classList.contains('open') ||
+        modalQuiz.classList.contains('open') ||
+        modalKahoot.classList.contains('open') ||
+        modalQuest.classList.contains('open') ||
+        modalDeskReader.classList.contains('open')
+      );
+    }
+
+    function openModal(el) {
+      el.classList.add('open');
+      lockBanner.classList.add('hidden');
+      if (controls.isLocked) controls.unlock();
+    }
+
+    function closeAllModals() {
+      modalHomework.classList.remove('open');
+      modalQuiz.classList.remove('open');
+      modalKahoot.classList.remove('open');
+      modalQuest.classList.remove('open');
+      modalDeskReader.classList.remove('open');
+      stopKahootTimer();
+      if (!controls.isLocked && !isSeated && !isFlying) {
+        lockBanner.classList.remove('hidden');
+      }
+    }
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); closeAllModals(); });
+    });
+
+    // --- Add / Manage Homework Modal ---
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContainers = {
+      deck: document.getElementById('tab-deck'),
+      mc: document.getElementById('tab-mc'),
+      quest: document.getElementById('tab-quest'),
+      source: document.getElementById('tab-source'),
+      manage: document.getElementById('tab-manage')
+    };
+
+    let selectedBookColor = '#a63d40';
+    let selectedOrbColor = 'amber';
+    let stagedMcQuestions = [];
+
+    function switchHomeworkTab(tabName) {
+      tabButtons.forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+      for (const [key, el] of Object.entries(tabContainers)) {
+        el.style.display = key === tabName ? 'block' : 'none';
+      }
+      if (tabName === 'manage') renderManageList();
+    }
+
+    tabButtons.forEach((btn) => btn.addEventListener('click', () => switchHomeworkTab(btn.dataset.tab)));
+
+    document.querySelectorAll('#book-color-picker .color-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#book-color-picker .color-chip').forEach((c) => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        selectedBookColor = chip.dataset.color;
+      });
+    });
+
+    document.querySelectorAll('#orb-color-picker .color-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#orb-color-picker .color-chip').forEach((c) => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        selectedOrbColor = chip.dataset.orb;
+      });
+    });
+
+    function parseDeckLines(text) {
+      return text.split('\n').map((l) => l.trim()).filter((l) => l.includes('|')).map((l) => {
+        const idx = l.indexOf('|');
+        const q = l.slice(0, idx).trim(), a = l.slice(idx + 1).trim();
+        return q && a ? { q, a } : null;
+      }).filter(Boolean);
+    }
+
+    const deckLinesInput = document.getElementById('deck-lines');
+    const deckCountHint = document.getElementById('deck-count-hint');
+    deckLinesInput.addEventListener('input', () => {
+      const cards = parseDeckLines(deckLinesInput.value);
+      deckCountHint.textContent = `${cards.length} valid card${cards.length === 1 ? '' : 's'} detected — separate question and answer with |`;
+    });
+
+    function getShelfCountForZone(zoneId) {
+      return appState.decks.filter((d) => d.originZone === zoneId).length;
+    }
+
+    function openAddHomeworkModal(defaultTab = 'deck') {
+      const zone = ZONES[currentZone] || ZONES.cabin;
+      const banner = document.getElementById('hw-location-banner');
+      if (zone.id === 'cabin') {
+        banner.textContent = `📍 Creating in: Main Cabin (Books spawn on the Main Cabin Bookshelf)`;
+      } else {
+        const count = getShelfCountForZone(zone.id);
+        banner.textContent = `📍 Creating on: ${zone.name} (${count}/20 books on island shelf — also mirrors to Main Cabin!)`;
+      }
+      ['deck-error', 'mc-error', 'quest-error', 'source-error'].forEach((id) => {
+        document.getElementById(id).style.display = 'none';
+      });
+      switchHomeworkTab(defaultTab);
+      openModal(modalHomework);
+    }
+
+    document.getElementById('btn-open-hw').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openAddHomeworkModal('deck');
+    });
+
+    document.getElementById('save-deck-btn').addEventListener('click', () => {
+      const title = document.getElementById('deck-title').value.trim();
+      const cards = parseDeckLines(deckLinesInput.value);
+      const errEl = document.getElementById('deck-error');
+      const originZone = ZONES[currentZone] ? currentZone : 'cabin';
+
+      if (!title) { errEl.textContent = 'Please enter a subject title.'; errEl.style.display = 'block'; return; }
+      if (cards.length === 0) { errEl.textContent = 'Please add at least one "Question | Answer" line.'; errEl.style.display = 'block'; return; }
+      if (originZone !== 'cabin' && getShelfCountForZone(originZone) >= 20) {
+        errEl.textContent = `${ZONES[originZone].name} shelf is full (20/20 books). Delete a book first.`;
+        errEl.style.display = 'block';
+        return;
+      }
+
+      appState.decks.push({ id: 'deck-' + Date.now(), title, kind: 'flashcard', originZone, color: selectedBookColor, cards });
+      saveState();
+      rebuildBooks();
+      playChime('xp');
+      showToast(originZone === 'cabin' ? `📚 "${title}" spawned on Main Cabin shelf!` : `📚 "${title}" spawned on ${ZONES[originZone].name} & Main Cabin!`);
+
+      document.getElementById('deck-title').value = '';
+      deckLinesInput.value = '';
+      deckCountHint.textContent = '0 valid cards detected — separate question and answer with |';
+      closeAllModals();
+    });
+
+    // Kahoot MC Quiz Builder
+    function renderStagedMcQuestions() {
+      const list = document.getElementById('mc-staged-list');
+      list.innerHTML = '';
+      stagedMcQuestions.forEach((qObj, idx) => {
+        const row = document.createElement('div');
+        row.className = 'mc-staged-item';
+        const txt = document.createElement('span');
+        txt.textContent = `${idx + 1}. ${qObj.q} (Ans: ${['A', 'B', 'C', 'D'][qObj.correct]})`;
+        const del = document.createElement('button');
+        del.className = 'btn-mini ghost';
+        del.textContent = '×';
+        del.onclick = () => { stagedMcQuestions.splice(idx, 1); renderStagedMcQuestions(); };
+        row.append(txt, del);
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById('mc-add-q-btn').addEventListener('click', () => {
+      const q = document.getElementById('mc-question').value.trim();
+      const opts = [0, 1, 2, 3].map((i) => document.getElementById(`mc-opt-${i}`).value.trim());
+      const correct = Number(document.getElementById('mc-correct-idx').value);
+      const errEl = document.getElementById('mc-error');
+
+      if (!q || opts.some((o) => !o)) {
+        errEl.textContent = 'Fill out the question and all 4 options A–D before adding.';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      stagedMcQuestions.push({ q, options: opts, correct });
+      document.getElementById('mc-question').value = '';
+      [0, 1, 2, 3].forEach((i) => { document.getElementById(`mc-opt-${i}`).value = ''; });
+      renderStagedMcQuestions();
+    });
+
+    document.getElementById('save-mc-btn').addEventListener('click', () => {
+      const title = document.getElementById('mc-title').value.trim();
+      const errEl = document.getElementById('mc-error');
+      const originZone = ZONES[currentZone] ? currentZone : 'cabin';
+
+      if (!title) { errEl.textContent = 'Enter a Quiz Title.'; errEl.style.display = 'block'; return; }
+      if (stagedMcQuestions.length === 0) { errEl.textContent = 'Click "+ Add Question" to add at least 1 question.'; errEl.style.display = 'block'; return; }
+      if (originZone !== 'cabin' && getShelfCountForZone(originZone) >= 20) {
+        errEl.textContent = `${ZONES[originZone].name} shelf is full (20/20 books).`;
+        errEl.style.display = 'block';
+        return;
+      }
+
+      appState.decks.push({
+        id: 'mc-' + Date.now(),
+        title,
+        kind: 'kahoot',
+        originZone,
+        color: selectedBookColor,
+        questions: stagedMcQuestions
+      });
+      stagedMcQuestions = [];
+      renderStagedMcQuestions();
+      document.getElementById('mc-title').value = '';
+      saveState();
+      rebuildBooks();
+      playChime('quest');
+      showToast(`⚡ Kahoot Quiz "${title}" spawned on shelf!`);
+      closeAllModals();
+    });
+
+    document.getElementById('save-quest-btn').addEventListener('click', () => {
+      const title = document.getElementById('quest-title').value.trim();
+      const description = document.getElementById('quest-desc').value.trim();
+      const errEl = document.getElementById('quest-error');
+      if (!title) { errEl.textContent = 'Please enter a quest title.'; errEl.style.display = 'block'; return; }
+      appState.quests.push({ id: 'quest-' + Date.now(), title, description: description || 'No extra notes provided.', color: selectedOrbColor });
+      saveState(); rebuildOrbs(); playChime('xp');
+      showToast(`✨ Idea Orb "${title}" appeared outside the cabin porch!`);
+      document.getElementById('quest-title').value = ''; document.getElementById('quest-desc').value = '';
+      closeAllModals();
+    });
+
+    document.getElementById('save-source-btn').addEventListener('click', () => {
+      const title = document.getElementById('source-title').value.trim();
+      const body = document.getElementById('source-body').value.trim();
+      const errEl = document.getElementById('source-error');
+      if (!title) { errEl.textContent = 'Please enter a source title.'; errEl.style.display = 'block'; return; }
+      if (!body) { errEl.textContent = 'Please paste or type source text.'; errEl.style.display = 'block'; return; }
+      const newSrc = { id: 'src-' + Date.now(), title, body };
+      appState.sources.push(newSrc);
+      saveState(); playChime('xp');
+      showToast(`📄 Reading source "${title}" saved!`);
+      document.getElementById('source-title').value = ''; document.getElementById('source-body').value = '';
+      closeAllModals();
+      if (isSeated) { selectedSourceId = newSrc.id; openDeskReader(); }
+    });
+
+    // --- Delete & Manage ---
+    function deleteDeckById(deckId) {
+      const idx = appState.decks.findIndex((d) => d.id === deckId);
+      if (idx === -1) return;
+      const [removed] = appState.decks.splice(idx, 1);
+      saveState(); rebuildBooks();
+      showToast(`🗑️ Deleted "${removed.title}"`);
+    }
+
+    function deleteQuestById(questId) {
+      const idx = appState.quests.findIndex((q) => q.id === questId);
+      if (idx === -1) return;
+      const [removed] = appState.quests.splice(idx, 1);
+      saveState(); rebuildOrbs();
+      showToast(`🗑️ Deleted Idea Orb "${removed.title}"`);
+    }
+
+    function deleteSourceById(sourceId) {
+      const idx = appState.sources.findIndex((s) => s.id === sourceId);
+      if (idx === -1) return;
+      const [removed] = appState.sources.splice(idx, 1);
+      saveState();
+      if (selectedSourceId === sourceId) selectedSourceId = appState.sources[0]?.id || null;
+      showToast(`🗑️ Deleted source "${removed.title}"`);
+    }
+
+    function renderManageList() {
+      const wrap = document.getElementById('manage-list-container');
+      wrap.innerHTML = '';
+      const addSection = (heading, items, emptyText, getSub, onDel) => {
+        const h = document.createElement('div'); h.className = 'manage-section-title'; h.textContent = heading; wrap.appendChild(h);
+        if (items.length === 0) {
+          const e = document.createElement('div'); e.className = 'helper-text'; e.textContent = emptyText; wrap.appendChild(e); return;
+        }
+        items.forEach((item) => {
+          const row = document.createElement('div'); row.className = 'manage-row';
+          const info = document.createElement('div'); info.className = 'manage-info';
+          const name = document.createElement('div'); name.className = 'manage-name'; name.textContent = item.title;
+          const sub = document.createElement('div'); sub.className = 'manage-sub'; sub.textContent = getSub(item);
+          info.append(name, sub);
+          const delBtn = document.createElement('button'); delBtn.className = 'btn-danger'; delBtn.textContent = 'Delete';
+          delBtn.onclick = () => { onDel(item.id); renderManageList(); };
+          row.append(info, delBtn);
+          wrap.appendChild(row);
+        });
+      };
+
+      addSection(
+        `📚 Books & Quizzes (${appState.decks.length})`,
+        appState.decks,
+        'No books saved.',
+        (d) => `${d.kind === 'kahoot' ? '⚡ MC Quiz' : '📖 Flashcards'} • Origin: ${ZONES[d.originZone]?.name || 'Main Cabin'}`,
+        deleteDeckById
+      );
+      addSection(
+        `✨ Idea Orbs (${appState.quests.length})`,
+        appState.quests,
+        'No active homework orbs.',
+        (q) => `${q.color} orb`,
+        deleteQuestById
+      );
+      addSection(
+        `📄 Desk Sources (${appState.sources.length})`,
+        appState.sources,
+        'No reading sources saved.',
+        (s) => `${s.body.length} characters`,
+        deleteSourceById
+      );
+    }
+
+    // --- Flashcard Quiz Modal ---
+    let activeQuiz = null;
+    function openQuizModal(deckId) {
+      const deck = appState.decks.find((d) => d.id === deckId);
+      if (!deck || !deck.cards?.length) return;
+      activeQuiz = { deck, index: 0, revealed: false, sessionXp: 0, correct: 0 };
+      document.getElementById('quiz-title').textContent = `📚 ${deck.title}`;
+      renderQuizCard();
+      openModal(modalQuiz);
+    }
+
+    document.getElementById('delete-book-btn').addEventListener('click', () => {
+      if (!activeQuiz?.deck) return;
+      deleteDeckById(activeQuiz.deck.id);
+      activeQuiz = null;
+      closeAllModals();
+    });
+
+    function renderQuizCard() {
+      const { deck, index, revealed, sessionXp, correct } = activeQuiz;
+      const progressEl = document.getElementById('quiz-progress');
+      const sessionEl = document.getElementById('quiz-session-xp');
+      const qEl = document.getElementById('quiz-question');
+      const aEl = document.getElementById('quiz-answer');
+      const ctrlEl = document.getElementById('quiz-controls');
+      sessionEl.textContent = `+${sessionXp} XP this session`;
+
+      if (index >= deck.cards.length) {
+        progressEl.textContent = `Deck Complete (${deck.cards.length} / ${deck.cards.length})`;
+        qEl.textContent = `You reviewed all ${deck.cards.length} flashcards and got ${correct} right!`;
+        aEl.style.display = 'none'; ctrlEl.innerHTML = '';
+        const rBtn = document.createElement('button'); rBtn.className = 'btn-secondary'; rBtn.textContent = 'Study Again';
+        rBtn.onclick = () => { activeQuiz.index = 0; activeQuiz.revealed = false; activeQuiz.correct = 0; renderQuizCard(); };
+        const dBtn = document.createElement('button'); dBtn.className = 'btn-primary'; dBtn.textContent = 'Return';
+        dBtn.onclick = () => closeAllModals();
+        ctrlEl.append(rBtn, dBtn);
+        return;
+      }
+
+      const card = deck.cards[index];
+      progressEl.textContent = `Card ${index + 1} of ${deck.cards.length}`;
+      qEl.textContent = card.q;
+      if (revealed) {
+        aEl.textContent = card.a; aEl.style.display = 'block'; ctrlEl.innerHTML = '';
+        const missBtn = document.createElement('button'); missBtn.className = 'btn-secondary'; missBtn.textContent = 'Still Learning';
+        missBtn.onclick = () => { activeQuiz.index++; activeQuiz.revealed = false; renderQuizCard(); };
+        const rightBtn = document.createElement('button'); rightBtn.className = 'btn-success'; rightBtn.textContent = 'Got It! (+25 XP)';
+        rightBtn.onclick = () => { activeQuiz.sessionXp += 25; activeQuiz.correct++; awardXP(25, `${deck.title}`); activeQuiz.index++; activeQuiz.revealed = false; renderQuizCard(); };
+        ctrlEl.append(missBtn, rightBtn);
+      } else {
+        aEl.style.display = 'none'; ctrlEl.innerHTML = '';
+        const revBtn = document.createElement('button'); revBtn.className = 'btn-primary'; revBtn.textContent = 'Reveal Answer';
+        revBtn.onclick = () => { activeQuiz.revealed = true; renderQuizCard(); };
+        ctrlEl.append(revBtn);
+      }
+    }
+
+    // --- Kahoot Multiple Choice Quiz Arena ---
+    let activeKahoot = null;
+    let kahootTimerId = null;
+    const KAHOOT_TIME_MS = 20000;
+
+    function stopKahootTimer() {
+      if (kahootTimerId) { clearInterval(kahootTimerId); kahootTimerId = null; }
+    }
+
+    function openKahootModal(deckId) {
+      const deck = appState.decks.find((d) => d.id === deckId);
+      if (!deck || !deck.questions?.length) return;
+      activeKahoot = { deck, index: 0, score: 0, streak: 0, bestStreak: 0, correctCount: 0, answered: false };
+      document.getElementById('kahoot-title').textContent = `⚡ ${deck.title}`;
+      openModal(modalKahoot);
+      renderKahootQuestion();
+    }
+
+    document.getElementById('delete-kahoot-btn').addEventListener('click', () => {
+      if (!activeKahoot?.deck) return;
+      deleteDeckById(activeKahoot.deck.id);
+      activeKahoot = null;
+      closeAllModals();
+    });
+
+    function renderKahootQuestion() {
+      stopKahootTimer();
+      const { deck, index, score, streak, bestStreak, correctCount } = activeKahoot;
+      const progEl = document.getElementById('kahoot-progress');
+      const streakEl = document.getElementById('kahoot-streak');
+      const scoreEl = document.getElementById('kahoot-score');
+      const timerFill = document.getElementById('kahoot-timer-fill');
+      const qEl = document.getElementById('kahoot-question');
+      const optsEl = document.getElementById('kahoot-options');
+      const fbEl = document.getElementById('kahoot-feedback');
+      const footEl = document.getElementById('kahoot-footer-btns');
+
+      streakEl.textContent = `🔥 Streak: ${streak}`;
+      scoreEl.textContent = `Score: ${score}`;
+      footEl.innerHTML = '';
+
+      if (index >= deck.questions.length) {
+        progEl.textContent = 'Quiz Complete!';
+        timerFill.style.width = '100%';
+        qEl.textContent = `🏆 Final Score: ${score} pts — ${correctCount} / ${deck.questions.length} Correct (Best Streak: ${bestStreak})`;
+        optsEl.innerHTML = '';
+        fbEl.textContent = '';
+
+        const replay = document.createElement('button'); replay.className = 'btn-secondary'; replay.textContent = 'Play Again';
+        replay.onclick = () => {
+          activeKahoot.index = 0; activeKahoot.score = 0; activeKahoot.streak = 0; activeKahoot.bestStreak = 0; activeKahoot.correctCount = 0;
+          renderKahootQuestion();
+        };
+        const closeBtn = document.createElement('button'); closeBtn.className = 'btn-primary'; closeBtn.textContent = 'Return to World';
+        closeBtn.onclick = () => closeAllModals();
+        footEl.append(replay, closeBtn);
+        return;
+      }
+
+      const qObj = deck.questions[index];
+      activeKahoot.answered = false;
+      progEl.textContent = `Question ${index + 1} of ${deck.questions.length}`;
+      qEl.textContent = qObj.q;
+      fbEl.textContent = '';
+      optsEl.innerHTML = '';
+
+      const shapes = ['▲', '◆', '●', '■'];
+      const buttons = qObj.options.map((optText, optIdx) => {
+        const b = document.createElement('button');
+        b.className = `k-opt c${optIdx}`;
+        b.innerHTML = `<span style="font-size:18px">${shapes[optIdx]}</span> <span>${optText}</span>`;
+        b.onclick = () => handleKahootAnswer(optIdx, buttons, qObj.correct);
+        optsEl.appendChild(b);
+        return b;
+      });
+
+      const startTime = performance.now();
+      timerFill.style.width = '100%';
+      kahootTimerId = setInterval(() => {
+        const left = Math.max(0, KAHOOT_TIME_MS - (performance.now() - startTime));
+        timerFill.style.width = `${(left / KAHOOT_TIME_MS) * 100}%`;
+        if (left <= 0 && !activeKahoot.answered) {
+          handleKahootAnswer(-1, buttons, qObj.correct);
+        }
+      }, 100);
+    }
+
+    function handleKahootAnswer(pickedIdx, buttons, correctIdx) {
+      if (activeKahoot.answered) return;
+      activeKahoot.answered = true;
+      stopKahootTimer();
+
+      const fbEl = document.getElementById('kahoot-feedback');
+      const footEl = document.getElementById('kahoot-footer-btns');
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === correctIdx) b.classList.add('correct-reveal');
+        else b.classList.add('dimmed');
+      });
+
+      if (pickedIdx === correctIdx) {
+        activeKahoot.streak++;
+        activeKahoot.bestStreak = Math.max(activeKahoot.bestStreak, activeKahoot.streak);
+        activeKahoot.correctCount++;
+        const pts = 100 + activeKahoot.streak * 25;
+        activeKahoot.score += pts;
+        const xpGain = 30 + Math.min(20, activeKahoot.streak * 5);
+        fbEl.style.color = '#8ff0a4';
+        fbEl.textContent = `✅ Correct! +${pts} pts (+${xpGain} XP)`;
+        awardXP(xpGain, `${activeKahoot.deck.title}`);
+      } else {
+        activeKahoot.streak = 0;
+        playChime('wrong');
+        fbEl.style.color = '#ff9ba3';
+        fbEl.textContent = pickedIdx === -1 ? '⏱️ Time’s up!' : '❌ Not quite — check the highlighted answer!';
+      }
+
+      document.getElementById('kahoot-streak').textContent = `🔥 Streak: ${activeKahoot.streak}`;
+      document.getElementById('kahoot-score').textContent = `Score: ${activeKahoot.score}`;
+
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'btn-primary';
+      nextBtn.textContent = activeKahoot.index + 1 >= activeKahoot.deck.questions.length ? 'See Results →' : 'Next Question →';
+      nextBtn.onclick = () => { activeKahoot.index++; renderKahootQuestion(); };
+      footEl.appendChild(nextBtn);
+    }
+
+    // --- Homework Quest Modal ---
+    let activeQuestId = null;
+    function openQuestModal(questId) {
+      const quest = appState.quests.find((q) => q.id === questId);
+      if (!quest) return;
+      activeQuestId = questId;
+      document.getElementById('view-quest-title').textContent = `✨ ${quest.title}`;
+      document.getElementById('view-quest-desc').textContent = quest.description;
+      openModal(modalQuest);
+    }
+
+    document.getElementById('delete-orb-btn').addEventListener('click', () => {
+      if (!activeQuestId) return;
+      deleteQuestById(activeQuestId);
+      activeQuestId = null;
+      closeAllModals();
+    });
+
+    document.getElementById('complete-quest-btn').addEventListener('click', () => {
+      if (!activeQuestId) return;
+      const idx = appState.quests.findIndex((q) => q.id === activeQuestId);
+      if (idx === -1) return;
+      const quest = appState.quests[idx];
+      const orbEntry = orbEntries.find((o) => o.questId === activeQuestId);
+      if (orbEntry) {
+        const wp = new THREE.Vector3(); orbEntry.group.getWorldPosition(wp);
+        spawnOrbBurst(wp, orbEntry.colorHex);
+      }
+      appState.quests.splice(idx, 1);
+      saveState(); rebuildOrbs(); closeAllModals();
+      awardXP(100, `Completed "${quest.title}"`);
+      activeQuestId = null;
+    });
+
+    // --- Sittable Desks (Cabin & All 4 Islands) + Source Reader ---
+    let isSeated = false;
+    let savedStandPos = new THREE.Vector3(0, 1.7, 4.5);
+    let selectedSourceId = appState.sources[0]?.id || null;
+
+    function sitAtDesk(zoneId, seatPos, standPos, rotY) {
+      currentZone = zoneId;
+      savedStandPos.copy(standPos);
+      if (collidesAt(savedStandPos.x, savedStandPos.z, zoneId)) {
+        savedStandPos.copy(ZONES[zoneId].center);
+        savedStandPos.y = 1.7;
+      }
+      isSeated = true;
+      camera.position.copy(seatPos);
+      camera.rotation.set(-0.14, rotY, 0, 'YXZ');
+      document.getElementById('seated-pill-label').textContent = `🪑 Seated at ${ZONES[zoneId].name} Desk`;
+      document.getElementById('desk-modal-title').textContent = `🪑 ${ZONES[zoneId].name} Desk — Reading Sources`;
+      seatedPill.classList.add('visible');
+      openDeskReader();
+    }
+
+    function standUpFromDesk() {
+      if (!isSeated) return;
+      isSeated = false;
+      seatedPill.classList.remove('visible');
+      closeAllModals();
+      camera.position.copy(savedStandPos);
+      camera.position.y = 1.7;
+      playerVelY = 0; isGrounded = true;
+    }
+
+    function openDeskReader() {
+      if (!selectedSourceId || !appState.sources.some((s) => s.id === selectedSourceId)) {
+        selectedSourceId = appState.sources[0]?.id || null;
+      }
+      renderDeskReader();
+      openModal(modalDeskReader);
+    }
+
+    function renderDeskReader() {
+      const listEl = document.getElementById('desk-source-list');
+      const articleEl = document.getElementById('desk-article-view');
+      const delBtn = document.getElementById('desk-delete-source-btn');
+      const finishBtn = document.getElementById('desk-finish-reading-btn');
+      listEl.innerHTML = '';
+
+      if (appState.sources.length === 0) {
+        const empty = document.createElement('div'); empty.className = 'helper-text';
+        empty.textContent = 'No sources yet. Click "+ New" above!';
+        listEl.appendChild(empty);
+        articleEl.innerHTML = '<div style="color:var(--text-muted)">Add a source to read it here at your desk.</div>';
+        delBtn.style.display = 'none'; finishBtn.style.display = 'none';
+        return;
+      }
+
+      appState.sources.forEach((src) => {
+        const btn = document.createElement('button');
+        btn.className = 'source-item' + (src.id === selectedSourceId ? ' active' : '');
+        const t = document.createElement('span'); t.textContent = src.title;
+        const p = document.createElement('small'); p.textContent = `${Math.max(1, Math.ceil(src.body.split(/\s+/).length / 180))} min read`;
+        btn.append(t, p);
+        btn.onclick = () => { selectedSourceId = src.id; renderDeskReader(); };
+        listEl.appendChild(btn);
+      });
+
+      const current = appState.sources.find((s) => s.id === selectedSourceId);
+      if (current) {
+        articleEl.innerHTML = '';
+        const h = document.createElement('div'); h.className = 'source-article-title'; h.textContent = current.title;
+        const body = document.createElement('div'); body.textContent = current.body;
+        articleEl.append(h, body);
+        delBtn.style.display = 'inline-block'; finishBtn.style.display = 'inline-block';
+      }
+    }
+
+    document.getElementById('desk-add-source-btn').addEventListener('click', () => openAddHomeworkModal('source'));
+    document.getElementById('desk-new-book-btn').addEventListener('click', () => openAddHomeworkModal('deck'));
+    document.getElementById('desk-delete-source-btn').addEventListener('click', () => {
+      if (!selectedSourceId) return;
+      deleteSourceById(selectedSourceId);
+      renderDeskReader();
+    });
+    document.getElementById('desk-finish-reading-btn').addEventListener('click', () => {
+      const cur = appState.sources.find((s) => s.id === selectedSourceId);
+      if (cur) awardXP(25, `Read "${cur.title}"`);
+    });
+    document.getElementById('desk-minimize-btn').addEventListener('click', () => closeAllModals());
+    document.getElementById('desk-look-btn').addEventListener('click', () => { closeAllModals(); controls.lock(); });
+    document.getElementById('desk-stand-btn').addEventListener('click', () => standUpFromDesk());
+    document.getElementById('btn-reopen-desk').addEventListener('click', (e) => { e.stopPropagation(); openDeskReader(); });
+    document.getElementById('btn-stand-pill').addEventListener('click', (e) => { e.stopPropagation(); standUpFromDesk(); });
+
+    // =========================================================================
+    // 14. INPUT, MOVEMENT, FLIGHT PHYSICS & ANIMATION LOOP
+    // =========================================================================
+    const lockBanner = document.getElementById('lock-banner');
+    const crosshairEl = document.getElementById('crosshair');
+    const promptEl = document.getElementById('interact-prompt');
+
+    controls.addEventListener('lock', () => lockBanner.classList.add('hidden'));
+    controls.addEventListener('unlock', () => {
+      if (!isAnyModalOpen() && !isSeated && !isFlying) lockBanner.classList.remove('hidden');
+      keys.forward = keys.backward = keys.left = keys.right = keys.up = keys.down = false;
+    });
+
+    let currentTarget = null;
+    renderer.domElement.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || isAnyModalOpen()) return;
+      if (!controls.isLocked) {
+        controls.lock();
+      } else if (!isFlying && currentTarget && currentTarget.userData.onInteract) {
+        currentTarget.userData.onInteract();
+      }
+    });
+
+    const keys = { forward: false, backward: false, left: false, right: false, up: false, down: false };
+    let playerVelY = 0;
+    let isGrounded = true;
+    const EYE_HEIGHT = 1.7;
+    const GRAVITY = 19.5;
+    const JUMP_SPEED = 6.6;
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if (e.code === 'Escape' && isAnyModalOpen()) { closeAllModals(); return; }
+      if (typing) return;
+
+      if (e.code === 'KeyH') {
+        e.preventDefault();
+        if (modalHomework.classList.contains('open')) closeAllModals();
+        else openAddHomeworkModal('deck');
+        return;
+      }
+
+      if (isAnyModalOpen()) return;
+
+      if (isFlying) {
+        if (e.code === 'Digit1') { setAutopilot('cabin'); return; }
+        if (e.code === 'Digit2') { setAutopilot('forest'); return; }
+        if (e.code === 'Digit3') { setAutopilot('playground'); return; }
+        if (e.code === 'Digit4') { setAutopilot('beach'); return; }
+        if (e.code === 'Digit5') { setAutopilot('office'); return; }
+        if (e.code === 'KeyF') {
+          const near = findNearestDock(spaceshipGroup.position);
+          if (near.dist <= 22) landSpaceship(near.zone);
+          return;
+        }
+      }
+
+      if (isSeated && e.code === 'KeyE') {
+        if (currentTarget && currentTarget.userData.type === 'lamp') currentTarget.userData.onInteract();
+        else openDeskReader();
+        return;
+      }
+      if (isSeated && e.code === 'Space') { standUpFromDesk(); return; }
+
+      switch (e.code) {
+        case 'KeyW': case 'ArrowUp': keys.forward = true; break;
+        case 'KeyS': case 'ArrowDown': keys.backward = true; break;
+        case 'KeyA': case 'ArrowLeft': keys.left = true; break;
+        case 'KeyD': case 'ArrowRight': keys.right = true; break;
+        case 'ShiftLeft': case 'ShiftRight': case 'KeyC': keys.down = true; break;
+        case 'Space':
+          keys.up = true;
+          if (!isFlying && !isSeated && isGrounded && controls.isLocked) {
+            playerVelY = JUMP_SPEED; isGrounded = false;
+          }
+          break;
+        case 'KeyE':
+          if (!isFlying && controls.isLocked && currentTarget && currentTarget.userData.onInteract) {
+            currentTarget.userData.onInteract();
+          }
+          break;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      switch (e.code) {
+        case 'KeyW': case 'ArrowUp': keys.forward = false; break;
+        case 'KeyS': case 'ArrowDown': keys.backward = false; break;
+        case 'KeyA': case 'ArrowLeft': keys.left = false; break;
+        case 'KeyD': case 'ArrowRight': keys.right = false; break;
+        case 'ShiftLeft': case 'ShiftRight': case 'KeyC': keys.down = false; break;
+        case 'Space': keys.up = false; break;
+      }
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const centerNDC = new THREE.Vector2(0, 0);
+    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      if (isFlying) {
+        // --- SPACESHIP FLIGHT AT 2x WALKING SPEED (11.6 u/s) ---
+        if (keys.forward || keys.backward || keys.left || keys.right) {
+          if (autopilotZone) { autopilotZone = null; updateAutopilotButtons(); }
+        }
+
+        if (autopilotZone) {
+          const target = new THREE.Vector3(autopilotZone.dockPos.x, 3.2, autopilotZone.dockPos.z);
+          const toTarget = target.clone().sub(spaceshipGroup.position);
+          const dist = toTarget.length();
+          if (dist < 1.2) {
+            landSpaceship(autopilotZone);
+          } else {
+            toTarget.normalize();
+            spaceshipGroup.position.addScaledVector(toTarget, SHIP_SPEED * dt);
+            spaceshipGroup.rotation.y = Math.atan2(-toTarget.x, -toTarget.z);
+            flightTargetStatus.textContent = `Autopilot → ${autopilotZone.name} (${Math.round(dist)}m, ~${Math.ceil(dist / SHIP_SPEED)}s)`;
+          }
+        } else if (controls.isLocked && !isAnyModalOpen()) {
+          const dir = new THREE.Vector3();
+          camera.getWorldDirection(dir);
+          const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+          const vel = new THREE.Vector3();
+          if (keys.forward) vel.add(dir);
+          if (keys.backward) vel.sub(dir);
+          if (keys.right) vel.add(right);
+          if (keys.left) vel.sub(right);
+          if (keys.up) vel.y += 0.7;
+          if (keys.down) vel.y -= 0.7;
+          if (vel.lengthSq() > 0) {
+            vel.normalize().multiplyScalar(SHIP_SPEED * dt);
+            spaceshipGroup.position.add(vel);
+            spaceshipGroup.position.y = THREE.MathUtils.clamp(spaceshipGroup.position.y, -8, 35);
+          }
+          euler.setFromQuaternion(camera.quaternion, 'YXZ');
+          spaceshipGroup.rotation.y = euler.y;
+          flightTargetStatus.textContent = 'Manual Flight — WASD / Space / Shift (or press 1–5)';
+        }
+
+        if (isFlying) {
+          // Place cockpit camera just inside the glowing canopy
+          const camOffset = new THREE.Vector3(0, 1.48, 0.25).applyAxisAngle(new THREE.Vector3(0, 1, 0), spaceshipGroup.rotation.y);
+          camera.position.copy(spaceshipGroup.position).add(camOffset);
+
+          const near = findNearestDock(spaceshipGroup.position);
+          btnLandShip.style.display = near.dist <= 22 ? 'inline-block' : 'none';
+          if (near.dist <= 22) btnLandShip.textContent = `[F] Land at ${near.zone.name}`;
+        }
+      } else if (controls.isLocked && !isAnyModalOpen() && !isSeated) {
+        // --- ON-FOOT WALKING & ZONE COLLISION ---
+        euler.setFromQuaternion(camera.quaternion, 'YXZ');
+        const yaw = euler.y;
+        const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+        const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+        let moveX = 0, moveZ = 0;
+        if (keys.forward) { moveX += fwdX; moveZ += fwdZ; }
+        if (keys.backward) { moveX -= fwdX; moveZ -= fwdZ; }
+        if (keys.right) { moveX += rightX; moveZ += rightZ; }
+        if (keys.left) { moveX -= rightX; moveZ -= rightZ; }
+        const len = Math.hypot(moveX, moveZ);
+        if (len > 0) {
+          moveX = (moveX / len) * WALK_SPEED * dt;
+          moveZ = (moveZ / len) * WALK_SPEED * dt;
+          if (!collidesAt(camera.position.x + moveX, camera.position.z)) camera.position.x += moveX;
+          if (!collidesAt(camera.position.x, camera.position.z + moveZ)) camera.position.z += moveZ;
+        }
+        playerVelY -= GRAVITY * dt;
+        camera.position.y += playerVelY * dt;
+        if (camera.position.y <= EYE_HEIGHT) {
+          camera.position.y = EYE_HEIGHT;
+          playerVelY = 0;
+          isGrounded = true;
+        }
+      }
+
+      // Raycast Aiming (Books, Orbs, Lamps, Sittable Desks, Parked Spaceship)
+      if (!isFlying && controls.isLocked && !isAnyModalOpen()) {
+        raycaster.setFromCamera(centerNDC, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        let hitObj = null;
+        for (const hit of hits) {
+          const t = hit.object.userData.type;
+          const maxDist = t === 'orb' ? 16.5 : t === 'ship' ? 8.5 : 6.2;
+          if (hit.distance <= maxDist) { hitObj = hit.object; break; }
+        }
+        currentTarget = hitObj;
+        if (currentTarget) {
+          crosshairEl.classList.add('active');
+          promptEl.textContent = `[E / Click] ${currentTarget.userData.label}`;
+          promptEl.classList.add('visible');
+        } else {
+          crosshairEl.classList.remove('active');
+          promptEl.classList.remove('visible');
+        }
+      } else {
+        currentTarget = null;
+        crosshairEl.classList.remove('active');
+        promptEl.classList.remove('visible');
+      }
+
+      // Hover pull-out for books
+      for (const bm of bookMeshes) {
+        const targetX = bm === currentTarget ? bm.userData.baseX - 0.07 : bm.userData.baseX;
+        bm.position.x += (targetX - bm.position.x) * 0.18;
+      }
+
+      // Cabin Fireplace Flicker
+      fireLight.intensity = 5.5 + Math.sin(elapsed * 11.3) * 0.75 + Math.sin(elapsed * 23.7) * 0.45;
+      for (const fl of flames) {
+        fl.mesh.scale.y = 0.85 + Math.sin(elapsed * 12 + fl.phase) * 0.25;
+        fl.mesh.position.y = fl.baseY + Math.sin(elapsed * 10 + fl.phase) * 0.03;
+      }
+
+      // Island Animations (Waterfall, Playground Swings/Seesaw/Carousel, Office Server LEDs)
+      for (const wf of waterfallStreams) {
+        wf.mesh.position.y = 0.7 + ((5.2 - ((elapsed * 3.4 + wf.phase) % 5.2)));
+      }
+      if (playgroundSwingPivot) playgroundSwingPivot.rotation.x = Math.sin(elapsed * 2.1) * 0.36;
+      if (playgroundSeesaw) playgroundSeesaw.rotation.z = Math.sin(elapsed * 1.6) * 0.16;
+      if (playgroundCarousel) playgroundCarousel.rotation.y += dt * 0.65;
+      for (const led of serverLeds) {
+        led.mesh.visible = Math.sin(elapsed * 4.5 + led.phase) > -0.2;
+      }
+
+      // Fireflies
+      const posAttr = fireflyGeo.attributes.position;
+      for (let i = 0; i < FIREFLY_COUNT; i++) {
+        const m = fireflyMeta[i];
+        posAttr.setXYZ(
+          i,
+          m.baseX + Math.sin(elapsed * m.speed + m.phase) * m.amp,
+          m.baseY + Math.cos(elapsed * m.speed * 0.8 + m.phase) * (m.amp * 0.7),
+          m.baseZ + Math.sin(elapsed * m.speed * 0.6 + m.phase * 1.3) * m.amp
+        );
+      }
+      posAttr.needsUpdate = true;
+
+      // Floating Idea Orbs
+      for (const orb of orbEntries) {
+        orb.group.position.y = orb.basePos.y + Math.sin(elapsed * 1.45 + orb.phase) * 0.22;
+        orb.group.position.x = orb.basePos.x + Math.cos(elapsed * 0.8 + orb.phase) * 0.12;
+        const pulse = currentTarget === orb.hitMesh ? 1.24 : 1.0 + Math.sin(elapsed * 2.5 + orb.phase) * 0.08;
+        orb.core.scale.setScalar(pulse);
+        orb.aura.scale.setScalar(pulse * 1.05);
+      }
+
+      // Quest Completion Particle Bursts
+      for (let i = activeBursts.length - 1; i >= 0; i--) {
+        const b = activeBursts[i];
+        b.life -= dt * 0.95;
+        if (b.life <= 0) {
+          scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose();
+          activeBursts.splice(i, 1); continue;
+        }
+        const pAttr = b.pts.geometry.attributes.position;
+        for (let j = 0; j < b.velocities.length; j++) {
+          const v = b.velocities[j];
+          v.y -= 2.5 * dt;
+          pAttr.setXYZ(j, pAttr.getX(j) + v.x * dt, pAttr.getY(j) + v.y * dt, pAttr.getZ(j) + v.z * dt);
+        }
+        pAttr.needsUpdate = true;
+        b.pts.material.opacity = Math.max(0, b.life);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
